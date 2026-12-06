@@ -21,6 +21,9 @@ public class Scene
     public static readonly Font Font = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Arvo-Regular.ttf"), FontSize, null, 0);
     public static readonly Font LargeFont = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Arvo-Regular.ttf"), LargeFontSize, null, 0);
 
+    public static readonly Shader BackgroundShader = Raylib.LoadShader(null, Path.Combine(AppContext.BaseDirectory, "resources", "bg.fs"));
+    public static int ZoomLoc;
+    public static int CameraPositionLoc;
     public void Loop()
     {
         Raylib.SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint);
@@ -29,7 +32,11 @@ public class Scene
         Raylib.SetExitKey(KeyboardKey.Null);
         Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
 
-        Map = MapSerialiser.DeserialiseFile("1-ForsakenCity.bin");
+        // Ideally these should be set beforehand. They're not going to ever change, right? (clueless)
+        ZoomLoc = Raylib.GetShaderLocation(BackgroundShader, "zoom");
+        CameraPositionLoc = Raylib.GetShaderLocation(BackgroundShader, "cameraPosition");
+
+        Map = MapSerialiser.DeserialiseFile("ZZ-HeartSide.bin"); // Temporary, for testing
 
         CreateRooms();
 
@@ -40,15 +47,49 @@ public class Scene
             foreach (Room room in Rooms)
                 room.Update(this);
 
-            Raylib.BeginDrawing();
-            Raylib.BeginMode2D(CameraWrapper.Camera);
-            Raylib.ClearBackground(new Color(32, 32, 32));
+            UpdateUniforms();
 
-            foreach (Room room in Rooms)
-                room.Render(this);
+            Raylib.BeginDrawing();
+            Raylib.BeginShaderMode(BackgroundShader);
+            Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), new Color(32, 32, 32));
+            Raylib.EndShaderMode();
+
+            Raylib.BeginMode2D(CameraWrapper.Camera);
+
+            DrawRooms();
 
             Raylib.EndMode2D();
             Raylib.EndDrawing();
+        }
+    }
+
+    private void UpdateUniforms()
+    {
+        Vector2 bottomLeftWorldPosition = Raylib.GetScreenToWorld2D(new Vector2(0, Raylib.GetScreenHeight()), CameraWrapper.Camera);
+
+        Raylib.SetShaderValue(BackgroundShader, ZoomLoc, CameraWrapper.Camera.Zoom, ShaderUniformDataType.Float);
+        Raylib.SetShaderValue(BackgroundShader, CameraPositionLoc, bottomLeftWorldPosition, ShaderUniformDataType.Vec2);
+    }
+
+    private void DrawRooms()
+    {
+        Vector2 visibleTopLeft = Raylib.GetScreenToWorld2D(Vector2.Zero, CameraWrapper.Camera);
+        Vector2 visibleBottomRight = Raylib.GetScreenToWorld2D(new Vector2(Raylib.GetScreenWidth(), Raylib.GetScreenHeight()), CameraWrapper.Camera);
+
+        Rectangle visibleArea = new(
+            visibleTopLeft.X,
+            visibleTopLeft.Y,
+            visibleBottomRight.X - visibleTopLeft.X,
+            visibleBottomRight.Y - visibleTopLeft.Y
+        );
+
+        foreach (Room room in Rooms)
+        {
+            // Selected rooms shouldn't be culled imo, otherwise their handles could disappear early when panned offscreen
+            if (!room.Selected && !Raylib.CheckCollisionRecs(room.Bounds, visibleArea))
+                continue;
+
+            room.Render(this);
         }
     }
 

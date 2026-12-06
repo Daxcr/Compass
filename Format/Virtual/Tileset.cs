@@ -84,7 +84,7 @@ public class Tileset : Object
         Random random = new(seed);
         byte hue = (byte)random.Next(256);
 
-        Color colour = Raylib.ColorFromHSV(hue, 0.75f, 0.9f);
+        Color colour = Raylib.ColorFromHSV(hue, 0.8f, 0.9f);
         if (_Layer == Layer.Background)
             colour.A /= 2;
         return colour;
