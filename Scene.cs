@@ -16,8 +16,10 @@ public class Scene
     public List<Room> Rooms = new();
     public List<Room> ActiveRooms = new();
     public const int FontSize = 16;
+    public const int LargeFontSize = 56;
 
     public static readonly Font Font = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Arvo-Regular.ttf"), FontSize, null, 0);
+    public static readonly Font LargeFont = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Arvo-Regular.ttf"), LargeFontSize, null, 0);
 
     public void Loop()
     {
@@ -40,7 +42,7 @@ public class Scene
 
             Raylib.BeginDrawing();
             Raylib.BeginMode2D(CameraWrapper.Camera);
-            Raylib.ClearBackground(new Color(40, 40, 40));
+            Raylib.ClearBackground(new Color(32, 32, 32));
 
             foreach (Room room in Rooms)
                 room.Render(this);
@@ -54,26 +56,32 @@ public class Scene
     {
         foreach (Element room in Map!.__children.First(child => child.__name == "levels").__children)
         {
-            Rooms.Add(new Room()
+            Room roomObject = new()
             {
                 Position = new Vector2(Convert.ToSingle(room.Attributes["x"]), Convert.ToSingle(room.Attributes["y"])),
                 Dimensions = new Vector2(Convert.ToSingle(room.Attributes["width"]), Convert.ToSingle(room.Attributes["height"])),
                 Self = room,
                 Filler = false,
                 Name = (string)room.Attributes["name"]
-            });
+            };
+            Rooms.Add(roomObject);
+
+            roomObject.Create(this);
         }
 
         foreach (Element room in Map.__children.First(child => child.__name == "Filler").__children)
         {
-            Rooms.Add(new Room()
+            Room roomObject = new()
             {
                 Position = new Vector2(Convert.ToSingle(room.Attributes["x"]), Convert.ToSingle(room.Attributes["y"])) * 8,
                 Dimensions = new Vector2(Convert.ToSingle(room.Attributes["w"]), Convert.ToSingle(room.Attributes["h"])) * 8,
                 Self = room,
                 Filler = true,
-                Name = string.Empty
-            });
+                Name = "Filler"
+            };
+            Rooms.Add(roomObject);
+
+            roomObject.Create(this);
         }
     }
 }

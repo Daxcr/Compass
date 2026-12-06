@@ -43,32 +43,88 @@ public class Room
     public Rectangle Bounds;
     public Tileset? ForegroundTiles;
     public Tileset? BackgroundTiles;
+    public List<Object> Objects = new();
 
+    public void Create(Scene parent)
+    {
+        BackgroundTiles = new()
+        {
+            Parent = this,
+            _Layer = Tileset.Layer.Background
+        };
+        ForegroundTiles = new()
+        {
+            Parent = this,
+            _Layer = Tileset.Layer.Foreground
+        };
+
+        BackgroundTiles.Tiles = Tileset.ParseTiles(BackgroundTiles.GetRawTileData());
+        ForegroundTiles.Tiles = Tileset.ParseTiles(ForegroundTiles.GetRawTileData());
+
+        Objects.Add(BackgroundTiles);
+
+        Element? bgdecalElement = Self.__children.FirstOrDefault(child => child.__name == "fgdecals");
+
+        foreach (Element child in bgdecalElement?.__children ?? [])
+        {
+            Decal bgdecal = new()
+            {
+                Position = new Vector2(Convert.ToSingle(child.Attributes["x"]), Convert.ToSingle(child.Attributes["y"])),
+                Parent = this,
+                Self = child
+            };
+
+            Objects.Add(bgdecal);
+        }
+
+        Objects.Add(ForegroundTiles);
+
+        Element? triggersElement = Self.__children.FirstOrDefault(child => child.__name == "triggers");
+
+        foreach (Element child in triggersElement?.__children ?? [])
+        {
+            Trigger trigger = new()
+            {
+                Position = new Vector2(Convert.ToSingle(child.Attributes["x"]), Convert.ToSingle(child.Attributes["y"])),
+                Dimensions = new Vector2(Convert.ToSingle(child.Attributes["width"]), Convert.ToSingle(child.Attributes["height"])),
+                Parent = this,
+                Self = child
+            };
+
+            Objects.Add(trigger);
+        }
+
+        Element? entitiesElement = Self.__children.FirstOrDefault(child => child.__name == "entities");
+
+        foreach (Element child in entitiesElement?.__children ?? [])
+        {
+            Entity entity = new()
+            {
+                Position = new Vector2(Convert.ToSingle(child.Attributes["x"]), Convert.ToSingle(child.Attributes["y"])),
+                Parent = this,
+                Self = child
+            };
+
+            Objects.Add(entity);
+        }
+
+        Element? fgdecalElement = Self.__children.FirstOrDefault(child => child.__name == "fgdecals");
+
+        foreach (Element child in fgdecalElement?.__children ?? [])
+        {
+            Decal fgdecal = new()
+            {
+                Position = new Vector2(Convert.ToSingle(child.Attributes["x"]), Convert.ToSingle(child.Attributes["y"])),
+                Parent = this,
+                Self = child
+            };
+
+            Objects.Add(fgdecal);
+        }
+    }
     public void Update(Scene parent)
     {
         CalculateSelection(parent);
-
-        if (ForegroundTiles == null && !Filler)
-        {
-            ForegroundTiles = new()
-            {
-                Parent = this,
-                _Layer = Tileset.Layer.Foreground
-            };
-
-            ForegroundTiles.Tiles = Tileset.ParseTiles(ForegroundTiles.GetRawTileData());
-        }
-
-        if (BackgroundTiles == null && !Filler)
-        {
-            BackgroundTiles = new()
-            {
-                Parent = this,
-                _Layer = Tileset.Layer.Background
-            };
-
-            BackgroundTiles.Tiles = Tileset.ParseTiles(BackgroundTiles.GetRawTileData());
-        }
     }
 
     private void CalculateSelection(Scene parent)
@@ -99,16 +155,11 @@ public class Room
     {
         Raylib.DrawRectangleRec(Bounds, GetBaseColour());
 
-        BackgroundTiles?.Render();
-        ForegroundTiles?.Render();
+        foreach (Object obj in Objects)
+            obj.Render();
 
-        if (Selected)
+        if (Selected && parent.ActiveRooms.Count == 1)
             DrawHandles(parent);
-
-        if (Filler)
-            return;
-
-        Raylib.DrawRectangleLinesEx(Bounds, 1f / parent.CameraWrapper.Camera.Zoom, GetOutlineColour());
 
         Vector2 namePosition = Position + new Vector2(2f / parent.CameraWrapper.Camera.Zoom);
 
@@ -120,6 +171,11 @@ public class Room
             1f / parent.CameraWrapper.Camera.Zoom,
             GetOutlineColour()
         );
+
+        if (Filler)
+            return;
+
+        Raylib.DrawRectangleLinesEx(Bounds, 1f / parent.CameraWrapper.Camera.Zoom, GetOutlineColour());
     }
 
     private const float HandleThickness = 5f;
@@ -224,12 +280,12 @@ public class Room
     {
         Color colour;
         if (Selected)
-            colour = new Color(255, 255, 255, 50);
+            colour = new Color(255, 255, 255, 30);
         else
-            colour = new Color(255, 255, 255, 20);
+            colour = new Color(255, 255, 255, 10);
 
         if (Filler)
-            colour.A = (byte)(colour.A / 2.6667f);
+            colour.A = (byte)(colour.A / 1.2f);
 
         return colour;
     }
@@ -237,7 +293,7 @@ public class Room
     private Color GetOutlineColour()
     {
         Color baseColour = GetBaseColour();
-        baseColour.A *= 4;
+        baseColour.A *= 6;
         return baseColour;
     }
 }

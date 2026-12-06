@@ -2,11 +2,9 @@ using Raylib_cs;
 
 namespace Compass.Format.Virtual;
 
-public class Tileset
+public class Tileset : Object
 {
-    public Element? Self;
     public char[,]? Tiles;
-    public required Room Parent;
 
     public enum Layer { Background, Foreground }
     public required Layer _Layer;
@@ -48,7 +46,8 @@ public class Tileset
 
     public const int TileSize = 8;
 
-    public void Render()
+    public override void Update() { }
+    public override void Render()
     {
         if (Tiles is null)
             return;
