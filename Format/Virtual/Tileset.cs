@@ -1,3 +1,4 @@
+using Compass.Loading;
 using Raylib_cs;
 
 namespace Compass.Format.Virtual;
@@ -5,6 +6,7 @@ namespace Compass.Format.Virtual;
 public class Tileset : Object
 {
     public char[,]? Tiles;
+    public RenderTexture2D? Surface = null;
 
     public enum Layer { Background, Foreground }
     public required Layer _Layer;
@@ -44,16 +46,56 @@ public class Tileset : Object
         return tiles;
     }
 
+    Texture2D TEST;
+
+    public Tileset()
+    {
+    }
+
     public const int TileSize = 8;
 
-    public override void Update() { }
+    public override void Update() =>
+        EnsureSurface();
+
     public override void Render()
+    {
+        // Surface could still be null because of an early return in GenerateSurface()
+        if (Surface == null)
+            return;
+
+        Rectangle source = new(0, 0, Surface.Value.Texture.Width, -Surface.Value.Texture.Height);
+        Raylib.DrawTextureRec(Surface.Value.Texture, source, Parent.Position, Color.White);
+    }
+
+    public void EnsureSurface()
+    {
+        if (Surface == null)
+            GenerateSurface();
+    }
+
+    public void UnloadSurface()
+    {
+        if (Surface == null)
+            return;
+
+        Raylib.UnloadRenderTexture(Surface.Value);
+        Surface = null;
+    }
+
+    private void GenerateSurface()
     {
         if (Tiles is null)
             return;
 
         int width = Tiles.GetLength(0);
         int height = Tiles.GetLength(1);
+
+        if (width == 0 || height == 0)
+            return;
+
+        Surface = Raylib.LoadRenderTexture(width * TileSize, height * TileSize);
+
+        Raylib.BeginTextureMode((RenderTexture2D)Surface);
 
         for (int y = 0; y < height; y++)
         {
@@ -63,9 +105,11 @@ public class Tileset : Object
                 if (tile == '0')
                     continue;
 
-                Raylib.DrawRectangle((int)Parent.Position.X + (x * TileSize), (int)Parent.Position.Y + (y * TileSize), TileSize, TileSize, GetTilesetColour(tile));
+                Raylib.DrawRectangle(x * TileSize, y * TileSize, TileSize, TileSize, GetTilesetColour(tile));
             }
         }
+
+        Raylib.EndTextureMode();
     }
 
     private Color GetTilesetColour(char tileID)

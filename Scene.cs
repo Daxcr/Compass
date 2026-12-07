@@ -8,9 +8,7 @@ namespace Compass;
 
 public class Scene
 {
-    private const int ScreenWidth = 1280;
-    private const int ScreenHeight = 720;
-
+    public CompassMetadata? CompassMetadata;
     public CameraWrapper CameraWrapper = new();
     public Root? Map;
     public List<Room> Rooms = new();
@@ -24,43 +22,53 @@ public class Scene
     public static readonly Shader BackgroundShader = Raylib.LoadShader(null, Path.Combine(AppContext.BaseDirectory, "resources", "bg.fs"));
     public static int ZoomLoc;
     public static int CameraPositionLoc;
-    public void Loop()
-    {
-        Raylib.SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint);
-        Raylib.InitWindow(ScreenWidth, ScreenHeight, "Compass Editor");
-        Raylib.SetTargetFPS(-1);
-        Raylib.SetExitKey(KeyboardKey.Null);
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
 
+    public Scene()
+    {
         // Ideally these should be set beforehand. They're not going to ever change, right? (clueless)
         ZoomLoc = Raylib.GetShaderLocation(BackgroundShader, "zoom");
         CameraPositionLoc = Raylib.GetShaderLocation(BackgroundShader, "cameraPosition");
 
-        Map = MapSerialiser.DeserialiseFile("ZZ-HeartSide.bin"); // Temporary, for testing
+        Map = MapSerialiser.DeserialiseFile("TestData/ZZ-HeartSide.bin"); // Temporary, for testing
 
+        foreach (Element child in Map.__children)
+            Console.WriteLine(child.__name);
+
+        GetEmbeddedMetadata();
         CreateRooms();
 
-        while (!Raylib.WindowShouldClose())
-        {
-            CameraWrapper.Update(this);
+        MapSerialiser.SerialiseFile(Map, "TestData/ZZ-HeartSide.bin");
+    }
+    private void GetEmbeddedMetadata()
+    {
+        Element? metaElement = Map?.GetOrCreateChild("CompassEditor");
+        if (metaElement != null)
+            CompassMetadata = new CompassMetadata() { Self = metaElement };
+    }
+    public void Tick()
+    {
+        CameraWrapper.Update(this);
 
-            foreach (Room room in Rooms)
-                room.Update(this);
+        UpdateRooms();
 
-            UpdateUniforms();
+        UpdateUniforms();
 
-            Raylib.BeginDrawing();
-            Raylib.BeginShaderMode(BackgroundShader);
-            Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), new Color(32, 32, 32));
-            Raylib.EndShaderMode();
+        Raylib.ClearBackground(Color.Black); // In case I ever add custom shader backgrounds
+        Raylib.BeginShaderMode(BackgroundShader);
+        Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), new Color(32, 32, 32));
+        Raylib.EndShaderMode();
 
-            Raylib.BeginMode2D(CameraWrapper.Camera);
+        Raylib.BeginMode2D(CameraWrapper.Camera);
 
-            DrawRooms();
+        DrawRooms();
 
-            Raylib.EndMode2D();
-            Raylib.EndDrawing();
-        }
+        Raylib.EndMode2D();
+    }
+
+    private void UpdateRooms()
+    {
+        foreach (Room room in Rooms)
+            room.Update();
     }
 
     private void UpdateUniforms()
@@ -73,29 +81,40 @@ public class Scene
 
     private void DrawRooms()
     {
+        foreach (Room room in Rooms)
+        {
+            // Selected rooms shouldn't be culled imo, otherwise their handles could disappear early when panned offscreen
+            if (!room.Selected && !Raylib.CheckCollisionRecs(room.Bounds, GetVisibleArea()))
+                continue;
+
+            room.Render();
+        }
+
+        foreach (Room room in Rooms)
+        {
+            if (!room.Selected || ActiveRooms.Count != 1)
+                continue;
+
+            room.DrawHandles();
+        }
+    }
+
+    public Rectangle GetVisibleArea()
+    {
         Vector2 visibleTopLeft = Raylib.GetScreenToWorld2D(Vector2.Zero, CameraWrapper.Camera);
         Vector2 visibleBottomRight = Raylib.GetScreenToWorld2D(new Vector2(Raylib.GetScreenWidth(), Raylib.GetScreenHeight()), CameraWrapper.Camera);
 
-        Rectangle visibleArea = new(
+        return new(
             visibleTopLeft.X,
             visibleTopLeft.Y,
             visibleBottomRight.X - visibleTopLeft.X,
             visibleBottomRight.Y - visibleTopLeft.Y
         );
-
-        foreach (Room room in Rooms)
-        {
-            // Selected rooms shouldn't be culled imo, otherwise their handles could disappear early when panned offscreen
-            if (!room.Selected && !Raylib.CheckCollisionRecs(room.Bounds, visibleArea))
-                continue;
-
-            room.Render(this);
-        }
     }
 
     private void CreateRooms()
     {
-        foreach (Element room in Map!.__children.First(child => child.__name == "levels").__children)
+        foreach (Element room in Map!.__children.First(child => child.__name == "levels").__children ?? [])
         {
             Room roomObject = new()
             {
@@ -103,14 +122,16 @@ public class Scene
                 Dimensions = new Vector2(Convert.ToSingle(room.Attributes["width"]), Convert.ToSingle(room.Attributes["height"])),
                 Self = room,
                 Filler = false,
-                Name = (string)room.Attributes["name"]
+                Name = (string)room.Attributes["name"],
+                Parent = this
             };
             Rooms.Add(roomObject);
 
-            roomObject.Create(this);
+            roomObject.Create();
         }
 
-        foreach (Element room in Map.__children.First(child => child.__name == "Filler").__children)
+        Element fillerelement = Map.__children.FirstOrDefault(child => child.__name == "Filler") ?? new();
+        foreach (Element room in fillerelement.__children)
         {
             Room roomObject = new()
             {
@@ -118,11 +139,12 @@ public class Scene
                 Dimensions = new Vector2(Convert.ToSingle(room.Attributes["w"]), Convert.ToSingle(room.Attributes["h"])) * 8,
                 Self = room,
                 Filler = true,
-                Name = "Filler"
+                Name = "Filler",
+                Parent = this
             };
             Rooms.Add(roomObject);
 
-            roomObject.Create(this);
+            roomObject.Create();
         }
     }
 }

@@ -1,4 +1,4 @@
 bin/
 obj/
-1-ForsakenCity.bin
-ZZ-HeartSide.bin
+TestData/
+.config.jsonc

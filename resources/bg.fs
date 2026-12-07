@@ -13,8 +13,8 @@ out vec4 finalColor;
 float CalculateDots()
 {
     // Weird aliasing artefacts start occuring, so this makes it look nicer
-    if (zoom < 1)
-        return 0;
+    if (zoom < 1.0)
+        return 0.0;
 
     vec2 worldPosition = vec2(
         cameraPosition.x + gl_FragCoord.x / zoom,
@@ -25,7 +25,7 @@ float CalculateDots()
     if (distance(worldPosition, cellCenter) < 0.35)
         return 0.4;
 
-    return 0;
+    return 0.0;
 }
 
 void main()

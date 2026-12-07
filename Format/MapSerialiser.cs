@@ -219,7 +219,7 @@ public static class MapSerialiser
 
     private static byte[]? EncodeRunLength(string text)
     {
-        if (text.Any(character => character > 0xFF))
+        if (text.Any(character => character > 0x7F))
             return null;
 
         List<byte> encoded = [];

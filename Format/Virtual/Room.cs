@@ -8,6 +8,7 @@ public class Room
 {
     public required Element Self;
     public required bool Filler;
+    public required Scene Parent;
     public Vector2 Position { get; set
         {
             field = value;
@@ -45,8 +46,40 @@ public class Room
     public Tileset? BackgroundTiles;
     public List<Object> Objects = new();
 
-    public void Create(Scene parent)
+    public const float SwitchToLODZoom = 0.25f;
+    public const float DisableRenderingZoom = 0.025f;
+    public const float DisableLabelRenderingZoom = 0.05f;
+    public const int LODSize = 8; // 1 tile per pixel
+    public RenderTexture2D? LOD;
+
+    public static readonly Dictionary<byte, Color> RoomTints = new()
     {
+        { 0, new(255, 255, 255) },
+        { 1, new(255, 230, 10) },
+        { 2, new(20, 200, 20) },
+        { 3, new(60, 240, 255) },
+        { 4, new(20, 50, 255) },
+        { 5, new(255, 80, 255) },
+        { 6, new(255, 30, 30) },
+    };
+
+    private Color Tint;
+
+    public void GenerateTint()
+    {
+        if (!Self.Attributes.TryGetValue("c", out object? c))
+            return;
+
+        if (RoomTints.TryGetValue((byte)c, out Color colour))
+            Tint = colour;
+        else
+            Tint = RoomTints[0];
+    }
+
+    public void Create()
+    {
+        GenerateTint();
+
         BackgroundTiles = new()
         {
             Parent = this,
@@ -122,16 +155,75 @@ public class Room
             Objects.Add(fgdecal);
         }
     }
-    public void Update(Scene parent)
+    public void Update()
     {
-        CalculateSelection(parent);
+        CalculateSelection();
+
+        if (!Selected && !Raylib.CheckCollisionRecs(Bounds, Parent.GetVisibleArea()))
+        {
+            UnloadResources();
+            return;
+        }
+
+        float zoom = Parent.CameraWrapper.Camera.Zoom;
+        if (zoom < SwitchToLODZoom && zoom > DisableRenderingZoom && LOD == null)
+            GenerateLOD();
+
+        foreach (Object obj in Objects)
+            obj.Update();
     }
 
-    private void CalculateSelection(Scene parent)
+    private void UnloadResources()
+    {
+        UnloadLOD();
+        BackgroundTiles?.UnloadSurface();
+        ForegroundTiles?.UnloadSurface();
+    }
+
+    public void UnloadLOD()
+    {
+        if (LOD == null)
+            return;
+
+        Raylib.UnloadRenderTexture((RenderTexture2D)LOD);
+        LOD = null;
+    }
+
+    private void GenerateLOD()
+    {
+        int lodWidth = System.Math.Max(1, (int)Dimensions.X / LODSize);
+        int lodHeight = System.Math.Max(1, (int)Dimensions.Y / LODSize);
+
+        // Surfaces must exist first because generating one ends the active texture mode
+        BackgroundTiles?.EnsureSurface();
+        ForegroundTiles?.EnsureSurface();
+
+        LOD = Raylib.LoadRenderTexture(lodWidth, lodHeight);
+
+        Camera2D lodCamera = new()
+        {
+            Target = Position,
+            Offset = Vector2.Zero,
+            Rotation = 0f,
+            Zoom = 1f / LODSize
+        };
+
+        Raylib.BeginTextureMode((RenderTexture2D)LOD);
+        Raylib.ClearBackground(Color.Blank);
+        Raylib.BeginMode2D(lodCamera);
+
+        foreach (Object obj in Objects)
+            obj.Render();
+
+        Raylib.EndMode2D();
+        Raylib.EndTextureMode();
+    }
+
+    private void CalculateSelection()
     {
         Vector2 mouseWorldPosition = Raylib.GetScreenToWorld2D(
             Raylib.GetMousePosition(),
-            parent.CameraWrapper.Camera
+            Parent.CameraWrapper.Camera
         );
 
         if (!Raylib.IsMouseButtonPressed(MouseButton.Left) ||
@@ -140,45 +232,61 @@ public class Room
 
         if (!Raylib.IsKeyDown(KeyboardKey.LeftShift))
         {
-            foreach (Room room in parent.ActiveRooms)
+            foreach (Room room in Parent.ActiveRooms)
                 room.Selected = false;
 
-            parent.ActiveRooms.Clear();
+            Parent.ActiveRooms.Clear();
         }
-        if (!parent.ActiveRooms.Contains(this))
-            parent.ActiveRooms.Add(this);
+        if (!Parent.ActiveRooms.Contains(this))
+            Parent.ActiveRooms.Add(this);
 
         Selected = true;
     }
 
-    public void Render(Scene parent)
+    public void Render()
     {
         Raylib.DrawRectangleRec(Bounds, GetBaseColour());
 
-        foreach (Object obj in Objects)
-            obj.Render();
+        float zoom = Parent.CameraWrapper.Camera.Zoom;
+        if (zoom > DisableRenderingZoom || Selected)
+            RenderObjects();
 
-        if (Selected && parent.ActiveRooms.Count == 1)
-            DrawHandles(parent);
+        Vector2 namePosition = Position + new Vector2(2f / Parent.CameraWrapper.Camera.Zoom);
 
-        Vector2 namePosition = Position + new Vector2(2f / parent.CameraWrapper.Camera.Zoom);
-
-        Raylib.DrawTextEx(
-            Scene.Font,
-            Name,
-            namePosition,
-            Scene.FontSize / parent.CameraWrapper.Camera.Zoom,
-            1f / parent.CameraWrapper.Camera.Zoom,
-            GetOutlineColour()
-        );
+        if (zoom > DisableLabelRenderingZoom)
+            Raylib.DrawTextEx(
+                Scene.Font,
+                Name,
+                namePosition,
+                Scene.FontSize / Parent.CameraWrapper.Camera.Zoom,
+                1f / Parent.CameraWrapper.Camera.Zoom,
+                GetOutlineColour()
+            );
 
         if (Filler)
             return;
 
-        Raylib.DrawRectangleLinesEx(Bounds, 1f / parent.CameraWrapper.Camera.Zoom, GetOutlineColour());
+        Raylib.DrawRectangleLinesEx(Bounds, 1f / Parent.CameraWrapper.Camera.Zoom, GetOutlineColour());
     }
 
-    private const float HandleThickness = 5f;
+    private void RenderObjects()
+    {
+        if (UseLOD() && LOD != null)
+        {
+            Rectangle source = new(0, 0, LOD.Value.Texture.Width, -LOD.Value.Texture.Height);
+            Raylib.DrawTexturePro(LOD.Value.Texture, source, Bounds, Vector2.Zero, 0f, Color.White);
+        }
+        else
+        {
+            foreach (Object obj in Objects)
+                obj.Render();
+        }
+    }
+
+    public bool UseLOD() =>
+        Parent.CameraWrapper.Camera.Zoom < SwitchToLODZoom && !Selected;
+
+    private const float HandleThickness = 3f;
     private const float HandleLength = 40f;
     private const float HandleGap = 7f;
     private const float HandleRoundness = 1f;
@@ -188,9 +296,9 @@ public class Room
     private float CachedZoom = float.NaN;
     private Vector2 CachedDimensions;
 
-    private void DrawHandles(Scene parent)
+    public void DrawHandles()
     {
-        float zoom = parent.CameraWrapper.Camera.Zoom;
+        float zoom = Parent.CameraWrapper.Camera.Zoom;
         if (zoom != CachedZoom || Dimensions != CachedDimensions)
             RefreshHandles(zoom);
 
@@ -278,11 +386,11 @@ public class Room
 
     private Color GetBaseColour()
     {
-        Color colour;
+        Color colour = Tint;
         if (Selected)
-            colour = new Color(255, 255, 255, 30);
+            colour.A = 35;
         else
-            colour = new Color(255, 255, 255, 10);
+            colour.A = 16;
 
         if (Filler)
             colour.A = (byte)(colour.A / 1.2f);
@@ -294,6 +402,11 @@ public class Room
     {
         Color baseColour = GetBaseColour();
         baseColour.A *= 6;
+
+        baseColour.R *= 2;
+        baseColour.G *= 2;
+        baseColour.B *= 2;
+
         return baseColour;
     }
 }
