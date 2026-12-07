@@ -30,5 +30,6 @@ public class Trigger : Object
         Raylib.DrawTextEx(Scene.LargeFont, Self!.__name, center, 5, 0.12f, Color.White);
     }
 
+    public override void Create() { }
     public override void Update() { }
 }

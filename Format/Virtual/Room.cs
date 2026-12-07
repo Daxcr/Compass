@@ -68,7 +68,10 @@ public class Room
     public void GenerateTint()
     {
         if (!Self.Attributes.TryGetValue("c", out object? c))
+        {
+            Tint = RoomTints[0];
             return;
+        }
 
         if (RoomTints.TryGetValue((byte)c, out Color colour))
             Tint = colour;
@@ -96,7 +99,7 @@ public class Room
 
         Objects.Add(BackgroundTiles);
 
-        Element? bgdecalElement = Self.__children.FirstOrDefault(child => child.__name == "fgdecals");
+        Element? bgdecalElement = Self.__children.FirstOrDefault(child => child.__name == "bgdecals");
 
         foreach (Element child in bgdecalElement?.__children ?? [])
         {
@@ -154,6 +157,9 @@ public class Room
 
             Objects.Add(fgdecal);
         }
+
+        foreach (Object obj in Objects)
+            obj.Create();
     }
     public void Update()
     {

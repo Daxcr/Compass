@@ -6,6 +6,7 @@ public class Entity : Object
 {
     public static readonly Color DefaultColour = new(160, 20, 110, 120);
 
+    public override void Create() { }
     public override void Render()
     {
         Rectangle rect = new()

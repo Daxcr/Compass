@@ -22,7 +22,7 @@ float CalculateDots()
     );
 
     vec2 cellCenter = round(worldPosition / 8.0) * 8.0;
-    if (distance(worldPosition, cellCenter) < 0.35)
+    if (distance(worldPosition, cellCenter) < 0.4)
         return 0.4;
 
     return 0.0;

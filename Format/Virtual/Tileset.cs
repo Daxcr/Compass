@@ -7,6 +7,7 @@ public class Tileset : Object
 {
     public char[,]? Tiles;
     public RenderTexture2D? Surface = null;
+    public Texture2D? Texture = null;
 
     public enum Layer { Background, Foreground }
     public required Layer _Layer;
@@ -46,14 +47,9 @@ public class Tileset : Object
         return tiles;
     }
 
-    Texture2D TEST;
-
-    public Tileset()
-    {
-    }
-
     public const int TileSize = 8;
 
+    public override void Create() { }
     public override void Update() =>
         EnsureSurface();
 

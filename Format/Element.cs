@@ -17,5 +17,18 @@ public class Element
         __children.Add(child);
         return child;
     }
+
+    public bool TryGetAttribute<Type>(string name, out Type obj)
+    {
+        object? existingAttribute = Attributes.FirstOrDefault(attr => attr.Key == name).Value;
+        if (existingAttribute != null && existingAttribute is Type)
+        {
+            obj = (Type)existingAttribute;
+            return true;
+        }
+
+        obj = default(Type);
+        return false;
+    }
 }
 #pragma warning enable

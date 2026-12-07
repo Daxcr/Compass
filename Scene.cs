@@ -9,12 +9,13 @@ namespace Compass;
 public class Scene
 {
     public CompassMetadata? CompassMetadata;
+    public EverestMeta? EverestMeta;
     public CameraWrapper CameraWrapper = new();
     public Root? Map;
     public List<Room> Rooms = new();
     public List<Room> ActiveRooms = new();
     public const int FontSize = 16;
-    public const int LargeFontSize = 56;
+    public const int LargeFontSize = 64;
 
     public static readonly Font Font = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Arvo-Regular.ttf"), FontSize, null, 0);
     public static readonly Font LargeFont = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Arvo-Regular.ttf"), LargeFontSize, null, 0);
@@ -29,7 +30,7 @@ public class Scene
         ZoomLoc = Raylib.GetShaderLocation(BackgroundShader, "zoom");
         CameraPositionLoc = Raylib.GetShaderLocation(BackgroundShader, "cameraPosition");
 
-        Map = MapSerialiser.DeserialiseFile("TestData/ZZ-HeartSide.bin"); // Temporary, for testing
+        Map = MapSerialiser.DeserialiseFile("TestData/1-ForsakenCity.bin"); // Temporary, for testing
 
         foreach (Element child in Map.__children)
             Console.WriteLine(child.__name);
@@ -37,13 +38,17 @@ public class Scene
         GetEmbeddedMetadata();
         CreateRooms();
 
-        MapSerialiser.SerialiseFile(Map, "TestData/ZZ-HeartSide.bin");
+        MapSerialiser.SerialiseFile(Map, "TestData/1-ForsakenCity.bin");
     }
     private void GetEmbeddedMetadata()
     {
-        Element? metaElement = Map?.GetOrCreateChild("CompassEditor");
-        if (metaElement != null)
-            CompassMetadata = new CompassMetadata() { Self = metaElement };
+        Element? compassMetaElement = Map?.GetOrCreateChild("CompassEditor");
+        if (compassMetaElement != null)
+            CompassMetadata = new CompassMetadata() { Self = compassMetaElement };
+
+        Element? everestMetaElement = Map?.GetOrCreateChild("meta");
+        if (everestMetaElement != null)
+            EverestMeta = new EverestMeta() { Self = everestMetaElement };
     }
     public void Tick()
     {
@@ -55,7 +60,7 @@ public class Scene
 
         Raylib.ClearBackground(Color.Black); // In case I ever add custom shader backgrounds
         Raylib.BeginShaderMode(BackgroundShader);
-        Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), new Color(32, 32, 32));
+        Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), new Color(24, 25, 29));
         Raylib.EndShaderMode();
 
         Raylib.BeginMode2D(CameraWrapper.Camera);

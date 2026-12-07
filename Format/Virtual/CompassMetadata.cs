@@ -1,4 +1,4 @@
-namespace Compass.Format;
+namespace Compass.Format.Virtual;
 
 public class CompassMetadata
 {

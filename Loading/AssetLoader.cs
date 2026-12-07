@@ -33,12 +33,15 @@ public static class AssetLoader
             ReadDataFileEntry(reader, atlasesDirectory);
     }
 
-    public static Texture2D GetSpriteTexture(string spritePath)
+    public static Texture2D? GetSpriteTexture(string spritePath)
     {
+        spritePath = spritePath.Replace("\\", "/");
         if (Cache.TextureCache.TryGetValue(spritePath, out Texture2D cachedTexture))
             return cachedTexture;
 
-        SpriteRegion region = SpriteRegions[spritePath];
+        if (!SpriteRegions.TryGetValue(spritePath, out SpriteRegion region))
+            return null;
+
         Image page = AtlasImages[region.Page].Value;
 
         Image sprite = Raylib.ImageFromImage(page, region.Source);

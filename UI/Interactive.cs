@@ -1,4 +1,6 @@
 namespace Compass.UI;
 
-public abstract class Interactive
-{ }
+public class Interactive
+{
+    public List<Interactive> Children = new();
+}
