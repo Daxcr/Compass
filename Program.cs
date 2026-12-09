@@ -1,6 +1,7 @@
 ﻿using Compass;
 using Compass.Config;
 using Compass.Loading;
+using Compass.UI;
 using Raylib_cs;
 
 string data = File.ReadAllText(".config.jsonc");
@@ -18,6 +19,8 @@ Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
 AssetLoader.LoadVanillaAssets(EditorConfig.Instance!.CelesteRoot!);
 
 Scene scene = new();
+
+Interactive essentials = UIBuild.BuildEssentials();
 
 while (!Raylib.WindowShouldClose())
 {

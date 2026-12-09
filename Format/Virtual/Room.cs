@@ -1,4 +1,5 @@
 using System.Numerics;
+using Compass.MapEditor;
 using Compass.Math;
 using Raylib_cs;
 
@@ -55,12 +56,12 @@ public class Room
     public static readonly Dictionary<byte, Color> RoomTints = new()
     {
         { 0, new(255, 255, 255) },
-        { 1, new(255, 230, 10) },
-        { 2, new(20, 200, 20) },
-        { 3, new(60, 240, 255) },
-        { 4, new(20, 50, 255) },
-        { 5, new(255, 80, 255) },
-        { 6, new(255, 30, 30) },
+        { 1, new(255, 233, 39) },
+        { 2, new(48, 207, 48) },
+        { 3, new(83, 242, 255) },
+        { 4, new(48, 75, 255) },
+        { 5, new(255, 101, 255) },
+        { 6, new(255, 57, 57) },
     };
 
     private Color Tint;
@@ -161,15 +162,23 @@ public class Room
         foreach (Object obj in Objects)
             obj.Create();
     }
+    private const double ResourceUnloadDelay = 60.0;
+    private double LastVisibleTime = Raylib.GetTime();
+    private bool ResourcesUnloaded;
+
     public void Update()
     {
         CalculateSelection();
 
         if (!Selected && !Raylib.CheckCollisionRecs(Bounds, Parent.GetVisibleArea()))
         {
-            UnloadResources();
+            UnloadLOD();
+            UnloadIfOffscreenTooLong();
             return;
         }
+
+        LastVisibleTime = Raylib.GetTime();
+        ResourcesUnloaded = false;
 
         float zoom = Parent.CameraWrapper.Camera.Zoom;
         if (zoom < SwitchToLODZoom && zoom > DisableRenderingZoom && LOD == null)
@@ -177,6 +186,17 @@ public class Room
 
         foreach (Object obj in Objects)
             obj.Update();
+    }
+
+    private void UnloadIfOffscreenTooLong()
+    {
+        if (ResourcesUnloaded || Raylib.GetTime() - LastVisibleTime < ResourceUnloadDelay)
+            return;
+
+        UnloadResources();
+
+        // Without this, every off-screen frame after the first minute would unload again
+        ResourcesUnloaded = true;
     }
 
     private void UnloadResources()
@@ -257,22 +277,34 @@ public class Room
         if (zoom > DisableRenderingZoom || Selected)
             RenderObjects();
 
-        Vector2 namePosition = Position + new Vector2(2f / Parent.CameraWrapper.Camera.Zoom);
+        Vector2 nameShadowPosition = Position + (new Vector2(6f, 7f) / Parent.CameraWrapper.Camera.Zoom);
+        Vector2 namePosition = Position + new Vector2(6f / Parent.CameraWrapper.Camera.Zoom);
 
         if (zoom > DisableLabelRenderingZoom)
+        {
+            Raylib.DrawTextEx(
+                Scene.Font,
+                Name,
+                nameShadowPosition,
+                Scene.FontSize / Parent.CameraWrapper.Camera.Zoom,
+                1f / Parent.CameraWrapper.Camera.Zoom,
+                new Color(0, 0, 0, 150)
+            );
+
             Raylib.DrawTextEx(
                 Scene.Font,
                 Name,
                 namePosition,
                 Scene.FontSize / Parent.CameraWrapper.Camera.Zoom,
                 1f / Parent.CameraWrapper.Camera.Zoom,
-                GetOutlineColour()
+                GetTextColour()
             );
+        }
 
-        if (Filler)
-            return;
-
-        Raylib.DrawRectangleLinesEx(Bounds, 1f / Parent.CameraWrapper.Camera.Zoom, GetOutlineColour());
+        float outlineThickness = Selected ? 3.5f : 1f;
+        float blackOutlineThickness = Selected ? 1f : 0f;
+        Raylib.DrawRectangleLinesEx(Bounds, outlineThickness / Parent.CameraWrapper.Camera.Zoom, GetOutlineColour());
+        Raylib.DrawRectangleLinesEx(Bounds, blackOutlineThickness / Parent.CameraWrapper.Camera.Zoom, Color.Black);
     }
 
     private void RenderObjects()
@@ -292,122 +324,40 @@ public class Room
     public bool UseLOD() =>
         Parent.CameraWrapper.Camera.Zoom < SwitchToLODZoom && !Selected;
 
-    private const float HandleThickness = 3f;
-    private const float HandleLength = 40f;
-    private const float HandleGap = 7f;
-    private const float HandleRoundness = 1f;
-    private const int HandleSegments = 6;
-
-    private readonly Dictionary<Rectangle, Vector2> HandleRectangles = [];
-    private float CachedZoom = float.NaN;
-    private Vector2 CachedDimensions;
-
-    public void DrawHandles()
-    {
-        float zoom = Parent.CameraWrapper.Camera.Zoom;
-        if (zoom != CachedZoom || Dimensions != CachedDimensions)
-            RefreshHandles(zoom);
-
-        foreach (Rectangle handleRect in HandleRectangles.Keys)
-            DrawHandle(handleRect);
-    }
-
-    public void RefreshHandles(float zoom)
-    {
-        HandleRectangles.Clear();
-        CachedZoom = zoom;
-        CachedDimensions = Dimensions;
-
-        float thickness = HandleThickness / zoom;
-        float length = HandleLength / zoom;
-
-        length = System.Math.Clamp(length, 0, System.Math.Min(Dimensions.X, Dimensions.Y) / 6);
-        if (length < thickness * 2)
-            length = thickness * 2;
-
-        float gap = HandleGap / zoom;
-        float centeredX = (Dimensions.X - length) / 2;
-        float centeredY = (Dimensions.Y - length) / 2;
-
-        Rectangle rect = new()
-        {
-            X = -(gap + thickness),
-            Y = centeredY,
-            Width = thickness,
-            Height = length
-        };
-        HandleRectangles[rect] = new Vector2(-1, 0);
-
-        rect.X = Dimensions.X + gap;
-        HandleRectangles[rect] = new Vector2(1, 0);
-
-        rect = new()
-        {
-            X = centeredX,
-            Y = -(gap + thickness),
-            Width = length,
-            Height = thickness
-        };
-        HandleRectangles[rect] = new Vector2(0, -1);
-
-        rect.Y = Dimensions.Y + gap;
-        HandleRectangles[rect] = new Vector2(0, 1);
-
-        float cornerArmLength = length * 0.667f;
-        AddCornerHandle(new Vector2(0, 0), new Vector2(-1, -1), thickness, cornerArmLength, gap);
-        AddCornerHandle(new Vector2(Dimensions.X, 0), new Vector2(1, -1), thickness, cornerArmLength, gap);
-        AddCornerHandle(new Vector2(0, Dimensions.Y), new Vector2(-1, 1), thickness, cornerArmLength, gap);
-        AddCornerHandle(new Vector2(Dimensions.X, Dimensions.Y), new Vector2(1, 1), thickness, cornerArmLength, gap);
-    }
-
-    private void AddCornerHandle(Vector2 corner, Vector2 outward, float thickness, float armLength, float gap)
-    {
-        float outerX = corner.X + (outward.X * (gap + thickness));
-        float outerY = corner.Y + (outward.Y * (gap + thickness));
-        float innerX = corner.X + (outward.X * gap);
-        float innerY = corner.Y + (outward.Y * gap);
-        float armEndX = outerX - (outward.X * armLength);
-        float armEndY = outerY - (outward.Y * armLength);
-
-        HandleRectangles[CreateRectangle(outerX, outerY, innerX, armEndY)] = outward;
-        HandleRectangles[CreateRectangle(outerX, outerY, armEndX, innerY)] = outward;
-    }
-
-    private static Rectangle CreateRectangle(float firstX, float firstY, float secondX, float secondY)
-    {
-        return new Rectangle
-        {
-            X = System.Math.Min(firstX, secondX),
-            Y = System.Math.Min(firstY, secondY),
-            Width = System.Math.Abs(firstX - secondX),
-            Height = System.Math.Abs(firstY - secondY)
-        };
-    }
-
-    private void DrawHandle(Rectangle handleRect)
-    {
-        Rectangle worldRect = ExtRectangle.AddPositions(handleRect, Bounds);
-        Raylib.DrawRectangleRounded(worldRect, HandleRoundness, HandleSegments, Color.White);
-    }
-
     private Color GetBaseColour()
     {
         Color colour = Tint;
-        if (Selected)
-            colour.A = 35;
-        else
-            colour.A = 16;
+
+        colour.A = Selected ? (byte)60 : (byte)16;
 
         if (Filler)
-            colour.A = (byte)(colour.A / 1.2f);
+            colour.A = (byte)(colour.A / 1.5f);
 
         return colour;
     }
 
     private Color GetOutlineColour()
     {
+        if (Selected)
+            return Filler ? Color.Yellow : Color.White;
+
+        if (Filler)
+            return Color.Blank;
+
         Color baseColour = GetBaseColour();
-        baseColour.A *= 6;
+        baseColour.A *= 10;
+
+        baseColour.R *= 2;
+        baseColour.G *= 2;
+        baseColour.B *= 2;
+
+        return baseColour;
+    }
+
+    private Color GetTextColour()
+    {
+        Color baseColour = GetBaseColour();
+        baseColour.A = Filler ? (byte)100 : (byte)255;
 
         baseColour.R *= 2;
         baseColour.G *= 2;

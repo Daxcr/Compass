@@ -46,6 +46,11 @@ public static class AssetLoader
 
         Image sprite = Raylib.ImageFromImage(page, region.Source);
         Texture2D texture = Raylib.LoadTextureFromImage(sprite);
+
+        // Stops weird anti-aliasing wrapping from occuring
+        Raylib.SetTextureFilter(texture, TextureFilter.Point);
+        Raylib.SetTextureWrap(texture, TextureWrap.Clamp);
+
         Raylib.UnloadImage(sprite);
 
         Cache.TextureCache[spritePath] = texture;

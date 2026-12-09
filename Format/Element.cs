@@ -30,5 +30,12 @@ public class Element
         obj = default(Type);
         return false;
     }
+
+    public Element CreateChild(string name)
+    {
+        Element child = new() { __name = name };
+        __children.Add(child);
+        return child;
+    }
 }
 #pragma warning enable

@@ -1,3 +1,6 @@
+using System.Numerics;
+using System.Text;
+using Compass.Format.Virtual.XML;
 using Compass.Loading;
 using Raylib_cs;
 
@@ -49,7 +52,10 @@ public class Tileset : Object
 
     public const int TileSize = 8;
 
-    public override void Create() { }
+    public override void Create()
+    {
+        Texture = AssetLoader.GetSpriteTexture("tilesets/template");
+    }
     public override void Update() =>
         EnsureSurface();
 
@@ -91,21 +97,94 @@ public class Tileset : Object
 
         Surface = Raylib.LoadRenderTexture(width * TileSize, height * TileSize);
 
+        Raylib.SetTextureFilter(Surface.Value.Texture, TextureFilter.Point);
+        Raylib.SetTextureWrap(Surface.Value.Texture, TextureWrap.Clamp);
+
         Raylib.BeginTextureMode((RenderTexture2D)Surface);
+        Raylib.ClearBackground(Color.Blank); // My laptop would display old GPU memory as an image??? lmfaooo
 
         for (int y = 0; y < height; y++)
         {
             for (int x = 0; x < width; x++)
             {
-                char tile = Tiles[x, y];
-                if (tile == '0')
-                    continue;
-
-                Raylib.DrawRectangle(x * TileSize, y * TileSize, TileSize, TileSize, GetTilesetColour(tile));
+                PlaceTile(x, y);
             }
         }
 
         Raylib.EndTextureMode();
+    }
+
+    private Dictionary<Vector2, TilesetSlice?> Cache = new();
+    private void PlaceTile(int x, int y)
+    {
+        char tile = Tiles![x, y];
+        if (tile == '0')
+            return;
+
+        TilesetXml xml = _Layer == Layer.Foreground ?
+            Parent.Parent.MapXmls.ForegroundTiles :
+            Parent.Parent.MapXmls.BackgroundTiles;
+
+        Vector2 position = new(x, y);
+        if (!Cache.TryGetValue(position, out TilesetSlice? s))
+        {
+            s = xml.GetTileData(tile, BuildNeighbours(x, y, tile, xml), position);
+            Cache.Add(position, s);
+        }
+
+        if (s is not TilesetSlice slice)
+        {
+            Raylib.DrawRectangle(x * TileSize, y * TileSize, TileSize, TileSize, GetTilesetColour(tile));
+            return;
+        }
+
+        DrawTile(x, y, slice.Column, slice.Row, (Texture2D)AssetLoader.GetSpriteTexture("tilesets/" + slice.TilesetSprite)!);
+    }
+
+    private string BuildNeighbours(int x, int y, char tile, TilesetXml xml)
+    {
+        StringBuilder builder = new(11);
+
+        for (int offsetY = -1; offsetY <= 1; offsetY++)
+        {
+            if (offsetY != -1)
+                builder.Append('-');
+
+            for (int offsetX = -1; offsetX <= 1; offsetX++)
+                builder.Append(IsSolid(x + offsetX, y + offsetY, tile, xml) ? '1' : '0');
+        }
+
+        string neighbours = builder.ToString();
+
+        if (neighbours != "111-111-111")
+            return neighbours;
+
+        return IsPadding(x, y, tile, xml) ? "padding" : "center";
+    }
+
+    private bool IsPadding(int x, int y, char tile, TilesetXml xml) =>
+        !IsSolid(x - 2, y, tile, xml) || !IsSolid(x + 2, y, tile, xml) ||
+        !IsSolid(x, y - 2, tile, xml) || !IsSolid(x, y + 2, tile, xml);
+
+    private bool IsSolid(int x, int y, char tile, TilesetXml xml)
+    {
+        if (x < 0 || y < 0 || x >= Tiles!.GetLength(0) || y >= Tiles.GetLength(1))
+            return true;
+
+        char otherTile = Tiles[x, y];
+        return otherTile != '0' && (otherTile == tile || !xml.Ignores(tile, otherTile));
+    }
+
+    private static void DrawTile(int x, int y, int row, int column, Texture2D texture)
+    {
+        Rectangle sourceArea = new(
+            row * TileSize,
+            column * TileSize,
+            TileSize,
+            TileSize
+        );
+
+        Raylib.DrawTextureRec(texture, sourceArea, new Vector2(x * TileSize, y * TileSize), Color.White);
     }
 
     private Color GetTilesetColour(char tileID)

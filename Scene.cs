@@ -2,7 +2,9 @@ using Raylib_cs;
 using Compass.Format;
 using Compass.Format.Virtual;
 using Compass.MapEditor;
+using Compass.Format.Virtual.XML;
 using System.Numerics;
+using Compass.Config;
 
 namespace Compass;
 
@@ -14,6 +16,7 @@ public class Scene
     public Root? Map;
     public List<Room> Rooms = new();
     public List<Room> ActiveRooms = new();
+    public MapXmls MapXmls;
     public const int FontSize = 16;
     public const int LargeFontSize = 64;
 
@@ -23,28 +26,33 @@ public class Scene
     public static readonly Shader BackgroundShader = Raylib.LoadShader(null, Path.Combine(AppContext.BaseDirectory, "resources", "bg.fs"));
     public static int ZoomLoc;
     public static int CameraPositionLoc;
+    public static int TimeLoc;
 
     public Scene()
     {
         // Ideally these should be set beforehand. They're not going to ever change, right? (clueless)
         ZoomLoc = Raylib.GetShaderLocation(BackgroundShader, "zoom");
         CameraPositionLoc = Raylib.GetShaderLocation(BackgroundShader, "cameraPosition");
+        TimeLoc = Raylib.GetShaderLocation(BackgroundShader, "time");
 
-        Map = MapSerialiser.DeserialiseFile("TestData/1-ForsakenCity.bin"); // Temporary, for testing
+        Map = MapSerialiser.DeserialiseFile("TestData/6-Reflection.bin"); // Temporary, for testing
 
         foreach (Element child in Map.__children)
             Console.WriteLine(child.__name);
 
+        MapXmls = new(EditorConfig.Instance!.CelesteRoot!);
+
         GetEmbeddedMetadata();
         CreateRooms();
-
-        MapSerialiser.SerialiseFile(Map, "TestData/1-ForsakenCity.bin");
     }
     private void GetEmbeddedMetadata()
     {
         Element? compassMetaElement = Map?.GetOrCreateChild("CompassEditor");
         if (compassMetaElement != null)
-            CompassMetadata = new CompassMetadata() { Self = compassMetaElement };
+        {
+            CompassMetadata = new CompassMetadata() { Self = compassMetaElement, Parent = this };
+            CompassMetadata.Create();
+        }
 
         Element? everestMetaElement = Map?.GetOrCreateChild("meta");
         if (everestMetaElement != null)
@@ -54,6 +62,7 @@ public class Scene
     {
         CameraWrapper.Update(this);
 
+        UpdateKeybinds();
         UpdateRooms();
 
         UpdateUniforms();
@@ -66,8 +75,22 @@ public class Scene
         Raylib.BeginMode2D(CameraWrapper.Camera);
 
         DrawRooms();
+        CompassMetadata?.DrawComments();
 
         Raylib.EndMode2D();
+    }
+
+    private void UpdateKeybinds()
+    {
+        if (Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt))
+        {
+            if (Raylib.IsKeyPressed(KeyboardKey.C))
+            {
+                Vector2 mouseScreenPosition = Raylib.GetMousePosition();
+                Vector2 mouseWorldPosition = Raylib.GetScreenToWorld2D(mouseScreenPosition, CameraWrapper.Camera);
+                CompassMetadata?.CreateComment(mouseWorldPosition, "Hello!");
+            }
+        }
     }
 
     private void UpdateRooms()
@@ -82,6 +105,8 @@ public class Scene
 
         Raylib.SetShaderValue(BackgroundShader, ZoomLoc, CameraWrapper.Camera.Zoom, ShaderUniformDataType.Float);
         Raylib.SetShaderValue(BackgroundShader, CameraPositionLoc, bottomLeftWorldPosition, ShaderUniformDataType.Vec2);
+        // Raylib.GetTime() outputs a double, so we need to convert it to a float to prevent the shader from freaking out
+        Raylib.SetShaderValue(BackgroundShader, TimeLoc, (float)Raylib.GetTime(), ShaderUniformDataType.Float);
     }
 
     private void DrawRooms()
@@ -99,8 +124,6 @@ public class Scene
         {
             if (!room.Selected || ActiveRooms.Count != 1)
                 continue;
-
-            room.DrawHandles();
         }
     }
 
