@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
 using Compass.Format;
+using Compass.Scripting;
 using Raylib_cs;
 
-namespace Compass.Loading;
+namespace Compass.Format;
 
 public readonly record struct SpriteRegion(string Page, Rectangle Source, int OffsetX, int OffsetY, int RealWidth, int RealHeight);
 
@@ -146,4 +147,26 @@ public static class AssetLoader
 
     private static byte Unpremultiply(byte channel, byte alpha) =>
         (byte)System.Math.Min(255, (channel * 255 + alpha / 2) / alpha); // The atlas is stored pre-multiplied
+
+    public static void LoadLoennBase() =>
+        LoadLuaFolder(Path.Combine(AppContext.BaseDirectory, "extern", "loenn"));
+
+    public static void LoadLuaFolder(string path)
+    {
+        Console.WriteLine($"Loading folder: {path}");
+        // I doubt anybody would have a big enough folder for an IEnumerable, but who cares :)
+        // "future-proofing", they say...
+        IEnumerable<string> files = Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories);
+
+        foreach (string file in files)
+        {
+            if (Path.GetExtension(file) != ".lua")
+                continue;
+
+            Console.WriteLine($"Loading: {file}");
+
+            // Gets cached anyways
+            new Script(File.ReadAllText(file));
+        }
+    }
 }

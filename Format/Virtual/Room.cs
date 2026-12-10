@@ -1,4 +1,5 @@
 using System.Numerics;
+using Compass.Loading;
 using Compass.MapEditor;
 using Compass.Math;
 using Raylib_cs;
@@ -9,7 +10,7 @@ public class Room
 {
     public required Element Self;
     public required bool Filler;
-    public required Scene Parent;
+    public required MapScene Parent;
     public Vector2 Position { get; set
         {
             field = value;
@@ -224,7 +225,7 @@ public class Room
         BackgroundTiles?.EnsureSurface();
         ForegroundTiles?.EnsureSurface();
 
-        LOD = Raylib.LoadRenderTexture(lodWidth, lodHeight);
+        LOD = RenderTextureFactory.LoadColourOnly(lodWidth, lodHeight);
 
         Camera2D lodCamera = new()
         {
@@ -283,19 +284,19 @@ public class Room
         if (zoom > DisableLabelRenderingZoom)
         {
             Raylib.DrawTextEx(
-                Scene.Font,
+                Bootstrap.Font,
                 Name,
                 nameShadowPosition,
-                Scene.FontSize / Parent.CameraWrapper.Camera.Zoom,
+                Bootstrap.FontSize / Parent.CameraWrapper.Camera.Zoom,
                 1f / Parent.CameraWrapper.Camera.Zoom,
                 new Color(0, 0, 0, 150)
             );
 
             Raylib.DrawTextEx(
-                Scene.Font,
+                Bootstrap.Font,
                 Name,
                 namePosition,
-                Scene.FontSize / Parent.CameraWrapper.Camera.Zoom,
+                Bootstrap.FontSize / Parent.CameraWrapper.Camera.Zoom,
                 1f / Parent.CameraWrapper.Camera.Zoom,
                 GetTextColour()
             );

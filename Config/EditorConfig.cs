@@ -12,4 +12,7 @@ public class EditorConfig
 
     public static void Reload(string data) =>
         JsonSerializer.Deserialize<EditorConfig>(data);
+
+    public static void CreateFresh() =>
+        new EditorConfig();
 }

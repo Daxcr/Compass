@@ -1,5 +1,3 @@
-using Compass.Loading;
-
 namespace Compass.Format.Virtual.XML;
 
 public class MapXmls

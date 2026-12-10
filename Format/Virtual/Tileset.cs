@@ -95,7 +95,7 @@ public class Tileset : Object
         if (width == 0 || height == 0)
             return;
 
-        Surface = Raylib.LoadRenderTexture(width * TileSize, height * TileSize);
+        Surface = RenderTextureFactory.LoadColourOnly(width * TileSize, height * TileSize);
 
         Raylib.SetTextureFilter(Surface.Value.Texture, TextureFilter.Point);
         Raylib.SetTextureWrap(Surface.Value.Texture, TextureWrap.Clamp);

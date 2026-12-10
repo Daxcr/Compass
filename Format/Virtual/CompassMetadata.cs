@@ -29,8 +29,8 @@ public class CompassMetadata
 
             Vector2 offsetTextPosition = new(rect.X + 1, rect.Y + 1.4f);
             Vector2 textPosition = new(rect.X + 1, rect.Y + 1);
-            Raylib.DrawTextEx(Scene.LargeFont, "Hello, World!", offsetTextPosition, 4, 0.2f, new Color(0, 0, 20, 100));
-            Raylib.DrawTextEx(Scene.LargeFont, "Hello, World!", textPosition, 4, 0.2f, Color.White);
+            Raylib.DrawTextEx(Bootstrap.LargeFont, "Hello, World!", offsetTextPosition, 4, 0.2f, new Color(0, 0, 20, 100));
+            Raylib.DrawTextEx(Bootstrap.LargeFont, "Hello, World!", textPosition, 4, 0.2f, Color.White);
         }
     }
 

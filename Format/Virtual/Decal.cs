@@ -1,5 +1,4 @@
 using System.Numerics;
-using Compass.Loading;
 using Raylib_cs;
 
 namespace Compass.Format.Virtual;

@@ -22,7 +22,10 @@ public static class MapSerialiser
     public static Root DeserialiseFile(string path)
     {
         using FileStream stream = File.OpenRead(path);
-        return Deserialise(stream);
+
+        Root root = Deserialise(stream);
+        root.Path = path;
+        return root;
     }
 
     public static void SerialiseFile(Root map, string path)
@@ -31,7 +34,6 @@ public static class MapSerialiser
         Serialise(map, stream);
     }
 
-    // I guess using a stream would be cleaner
     public static Root Deserialise(Stream stream)
     {
         using BinaryReader reader = new(stream, Encoding.UTF8, leaveOpen: true);
@@ -189,6 +191,8 @@ public static class MapSerialiser
                 WriteString(writer, lookup, text);
                 break;
             default:
+                // Should it throw? It probable wasn't a good idea adding this
+                // Yell at me to fix this later
                 throw new InvalidDataException($"Unsupported attribute type {value.GetType().Name}.");
         }
     }

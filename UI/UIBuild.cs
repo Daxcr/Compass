@@ -4,9 +4,12 @@ namespace Compass.UI;
 
 public static class UIBuild
 {
-    public static Interactive BuildEssentials()
+    public static void BuildEssentials()
     {
-        Container root = new() { Scale = new Vector2(-1, 60) };
-        return root;
+        TabBar tabBar = new();
+        SideBar sideBar = new();
+
+        tabBar.Children.Add(sideBar);
+        Interactive.Root = tabBar;
     }
 }
