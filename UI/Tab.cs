@@ -28,7 +28,7 @@ public class Tab : Button
         Rectangle selectionArea = new()
         {
             X = Position.X,
-            Y = Position.Y - 1,
+            Y = Position.Y,
             Width = Width,
             Height = TabBar.BarHeight
         };
@@ -36,6 +36,7 @@ public class Tab : Button
         if (IsHovering(selectionArea) || Bootstrap.Instance?.Tabs.IndexOf(this) == Bootstrap.Instance?.SelectedTab)
         {
             Raylib.DrawRectangleRec(selectionArea, LightSurfaceColour);
+            Raylib.DrawRectangleLinesEx(selectionArea, 0.5f, new(0, 0, 0, 50));
         }
         else
         {

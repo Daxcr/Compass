@@ -10,6 +10,7 @@ public abstract class Scene
     public abstract void Render();
     public abstract void SetTabLabel();
 
+    public static readonly Color Background = new(22, 22, 27);
     public static readonly Shader BackgroundShader = Raylib.LoadShader(null, Path.Combine(AppContext.BaseDirectory, "resources", "bg.fs"));
     public static int ZoomLoc;
     public static int CameraPositionLoc;
@@ -26,7 +27,7 @@ public abstract class Scene
     public void DrawDefaultBG()
     {
         Raylib.BeginShaderMode(BackgroundShader);
-        Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), new Color(22, 22, 27));
+        Raylib.DrawRectangle(0, 0, Raylib.GetScreenWidth(), Raylib.GetScreenHeight(), Background);
         Raylib.EndShaderMode();
     }
 }

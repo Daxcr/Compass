@@ -272,6 +272,7 @@ public class Room
 
     public void Render()
     {
+        Raylib.DrawRectangleRec(Bounds, Scene.Background);
         Raylib.DrawRectangleRec(Bounds, GetBaseColour());
 
         float zoom = Parent.CameraWrapper.Camera.Zoom;

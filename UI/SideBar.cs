@@ -8,9 +8,9 @@ public class SideBar : Interactive
     public const int MinibarWidth = 50;
     public override void Update()
     {
-        Position.Y = TabBar.BarHeight;
+        Position.Y = TabBar.BarHeight + TabBar.BarPadding;
         Scale.X = BarWidth;
-        Scale.Y = Raylib.GetScreenHeight() - TabBar.BarHeight;
+        Scale.Y = Raylib.GetScreenHeight() - (TabBar.BarHeight + TabBar.BarPadding);
         base.Update();
     }
     public override void Render()
