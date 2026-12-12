@@ -6,34 +6,65 @@ using System.Numerics;
 using Compass.Config;
 using Compass.MapEditor.UI;
 using Compass.UI;
+using Compass.Math;
 
 namespace Compass.MapEditor;
 
 public class MapScene : Scene
 {
-    public ObjectSelector ObjectSelector = new();
+    public ToolSelector ToolSelector = new();
     public CompassMetadata? CompassMetadata;
     public EverestMeta? EverestMeta;
     public CameraWrapper CameraWrapper = new();
     public Root? Map;
     public List<Room> Rooms = new();
     public List<Room> ActiveRooms = new();
-    public MapXmls MapXmls;
+    public MapXmls? MapXmls;
+    public string MapPath;
 
-    public MapScene(string path)
+    private Task? LoadTask;
+
+    public MapScene(Tab tab, string path) : base(tab)
     {
-        Map = MapSerialiser.DeserialiseFile(path); // Temporary, for testing
+        MapPath = path;
+        SetTabLabel();
+        LoadTask = Task.Run(() => Load(path));
+    }
 
-        foreach (Element child in Map.__children)
-            Console.WriteLine(child.__name);
+    private async Task Load(string path)
+    {
+        Tab.Busy = true;
+        Map = await MapSerialiser.DeserialiseFile(path);
+    }
 
-        MapXmls = new(EditorConfig.Instance!.CelesteRoot!);
+    private void FinishLoading()
+    {
+        if (LoadTask is not { IsCompleted: true })
+            return;
 
-        GetEmbeddedMetadata();
-        CreateRooms();
+        Tab.Busy = false;
+
+        Task completedTask = LoadTask;
+        LoadTask = null;
+
+        try
+        {
+            // Will rethrow if needed
+            completedTask.GetAwaiter().GetResult();
+
+            // Raylib needs these on the main thread because "graphics"
+            MapXmls = new(EditorConfig.Instance!.CelesteRoot!);
+            GetEmbeddedMetadata();
+            CreateRooms();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+        }
     }
     public override void SetTabLabel() =>
-        Tab?.TabLabel = Path.GetFileName(Map?.Path) ?? "Map";
+        Tab?.TabLabel = Path.GetFileName(MapPath) ?? "Map";
+
     private void GetEmbeddedMetadata()
     {
         Element? compassMetaElement = Map?.GetOrCreateChild("CompassEditor");
@@ -47,12 +78,16 @@ public class MapScene : Scene
         if (everestMetaElement != null)
             EverestMeta = new EverestMeta() { Self = everestMetaElement };
     }
+
     public override void Update()
     {
-        ObjectSelector.Update();
+        FinishLoading();
+
+        ToolSelector.Update();
         CameraWrapper.Update(this);
 
         UpdateKeybinds();
+        UpdateSelectRegion();
         UpdateRooms();
 
         UpdateUniforms();
@@ -66,11 +101,12 @@ public class MapScene : Scene
         Raylib.BeginMode2D(CameraWrapper.Camera);
 
         DrawRooms();
+        RenderSelectRegion();
         CompassMetadata?.DrawComments();
 
         Raylib.EndMode2D();
 
-        ObjectSelector.Render();
+        ToolSelector.Render();
     }
 
     private void UpdateKeybinds()
@@ -84,6 +120,75 @@ public class MapScene : Scene
                 CompassMetadata?.CreateComment(mouseWorldPosition, "Hello!");
             }
         }
+    }
+
+    private bool SelectingRegion = false;
+    private bool TrySelectingRegion = false;
+    private Vector2 SelectRegionStart;
+    private Vector2 SelectRegionEnd;
+    private Vector2 SelectScreenRegionStart;
+    private void UpdateSelectRegion()
+    {
+        Vector2 mouseWorldPosition = Raylib.GetScreenToWorld2D(Raylib.GetMousePosition(), CameraWrapper.Camera);
+
+        if (Input.IsMouseButtonPressed(MouseButton.Left) && !Input.IsMouseButtonDown(MouseButton.Right))
+        {
+            TrySelectingRegion = true;
+            SelectRegionStart = mouseWorldPosition;
+            SelectRegionEnd = mouseWorldPosition;
+            SelectScreenRegionStart = Raylib.GetMousePosition();
+        }
+
+        if (Input.IsMouseButtonDown(MouseButton.Left) &&
+            TrySelectingRegion && Vector2.Distance(SelectScreenRegionStart, Raylib.GetMousePosition()) > 12)
+        {
+            TrySelectingRegion = false;
+            SelectingRegion = true;
+        }
+
+        if (SelectingRegion)
+            SelectRegionEnd = Vector2.Lerp(SelectRegionEnd, mouseWorldPosition, Raylib.GetFrameTime() * 60);
+
+        // Should happen regardless if input is consumed or not
+        if (Raylib.IsMouseButtonReleased(MouseButton.Left))
+            SelectingRegion = false;
+    }
+
+    private void RenderSelectRegion()
+    {
+        if (!SelectingRegion)
+            return;
+
+        float zoom = CameraWrapper.Camera.Zoom;
+        float cornerRadius = 5f;
+        float lineThickness = 1f;
+
+        Rectangle rect = new()
+        {
+            X = MathF.Min(SelectRegionStart.X, SelectRegionEnd.X) * zoom,
+            Y = MathF.Min(SelectRegionStart.Y, SelectRegionEnd.Y) * zoom,
+            Width = MathF.Abs(SelectRegionEnd.X - SelectRegionStart.X) * zoom,
+            Height = MathF.Abs(SelectRegionEnd.Y - SelectRegionStart.Y) * zoom
+        };
+
+        Rectangle outlineRect = new()
+        {
+            X = rect.X + lineThickness,
+            Y = rect.Y + lineThickness,
+            Width = MathF.Max(rect.Width - lineThickness * 2f, 0f),
+            Height = MathF.Max(rect.Height - lineThickness * 2f, 0f)
+        };
+
+        float fillRoundness = ExtRectangle.GetRoundnessForRadius(rect, cornerRadius);
+        float outlineRoundness = ExtRectangle.GetRoundnessForRadius(outlineRect, cornerRadius - lineThickness);
+
+        Rlgl.PushMatrix();
+        Rlgl.Scalef(1f / zoom, 1f / zoom, 1f); // Manually scale since world-space coordinates are funky
+
+        Raylib.DrawRectangleRounded(rect, fillRoundness, 12, new Color(30, 191, 255, 50));
+        Raylib.DrawRectangleRoundedLinesEx(outlineRect, outlineRoundness, 12, lineThickness, new Color(30, 191, 255, 255));
+
+        Rlgl.PopMatrix();
     }
 
     private void UpdateRooms()
@@ -166,6 +271,14 @@ public class MapScene : Scene
             Rooms.Add(roomObject);
 
             roomObject.Create();
+        }
+    }
+
+    public override void Destroy()
+    {
+        foreach (Room room in Rooms)
+        {
+            room.UnloadResources();
         }
     }
 }

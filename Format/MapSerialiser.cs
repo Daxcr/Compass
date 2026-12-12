@@ -19,7 +19,7 @@ public static class MapSerialiser
         RunLengthString = 7
     }
 
-    public static Root DeserialiseFile(string path)
+    public static async Task<Root> DeserialiseFile(string path)
     {
         using FileStream stream = File.OpenRead(path);
 

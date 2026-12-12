@@ -122,8 +122,8 @@ public class Tileset : Object
             return;
 
         TilesetXml xml = _Layer == Layer.Foreground ?
-            Parent.Parent.MapXmls.ForegroundTiles :
-            Parent.Parent.MapXmls.BackgroundTiles;
+            Parent.Parent.MapXmls!.ForegroundTiles :
+            Parent.Parent.MapXmls!.BackgroundTiles;
 
         Vector2 position = new(x, y);
         if (!Cache.TryGetValue(position, out TilesetSlice? s))
@@ -207,5 +207,28 @@ public class Tileset : Object
         if (_Layer == Layer.Background)
             colour.A /= 2;
         return colour;
+    }
+
+    public void SetTile(int x, int y, char tile)
+    {
+        if (Tiles is null || x < 0 || y < 0 || x >= Tiles.GetLength(0) || y >= Tiles.GetLength(1))
+            return;
+
+        if (Tiles[x, y] == tile)
+            return;
+
+        Tiles[x, y] = tile;
+        InvalidateCacheAround(x, y);
+        UnloadSurface();
+    }
+
+    private void InvalidateCacheAround(int x, int y)
+    {
+        // IsPadding() looks two tiles out
+        for (int offsetY = -2; offsetY <= 2; offsetY++)
+        {
+            for (int offsetX = -2; offsetX <= 2; offsetX++)
+                Cache.Remove(new Vector2(x + offsetX, y + offsetY));
+        }
     }
 }

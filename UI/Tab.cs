@@ -8,9 +8,13 @@ public class Tab : Button
     public const int Width = 220;
     public Scene? Scene;
     public string TabLabel = "Hello, World!";
+    public bool Busy = false;
+
+    private bool Hovering = false;
 
     public override void Update()
     {
+        Position.X = Program.Tabs.IndexOf(this) * Width;
         Rectangle selectionArea = new()
         {
             X = Position.X,
@@ -20,7 +24,12 @@ public class Tab : Button
         };
 
         if (IsClicked(selectionArea))
-            Bootstrap.Instance?.SelectedTab = Bootstrap.Instance.Tabs.IndexOf(this);
+            Program.SelectedTab = Program.Tabs.IndexOf(this);
+
+        Hovering = IsHovering(selectionArea);
+
+        TryInterceptMouseButtons();
+        TryInterceptHover();
     }
 
     public override void Render()
@@ -33,7 +42,7 @@ public class Tab : Button
             Height = TabBar.BarHeight
         };
 
-        if (IsHovering(selectionArea) || Bootstrap.Instance?.Tabs.IndexOf(this) == Bootstrap.Instance?.SelectedTab)
+        if (Hovering || Program.Tabs.IndexOf(this) == Program.SelectedTab)
         {
             Raylib.DrawRectangleRec(selectionArea, LightSurfaceColour);
             Raylib.DrawRectangleLinesEx(selectionArea, 0.5f, new(0, 0, 0, 50));
@@ -47,11 +56,14 @@ public class Tab : Button
             Raylib.DrawRectangle((int)Position.X + Width, (int)topY, 1, (int)height, OutlineColour);
         }
 
-        float textPadding = (TabBar.BarHeight - Bootstrap.Font.BaseSize) / 2f;
+        float textPadding = (TabBar.BarHeight - Program.Font.BaseSize) / 2f;
         Vector2 textPosition = Position + new Vector2(MathF.Round(textPadding));
 
-        Raylib.DrawTextEx(Bootstrap.Font, TabLabel, textPosition, Bootstrap.FontSize, 1, Color.White);
+        Raylib.DrawTextEx(Program.Font, TabLabel, textPosition, Program.FontSize, Program.FontSpacing, Color.White);
         DrawX();
+
+        if (Busy)
+            Program.DrawBusy((int)(Position.Y + TabBar.BarHeight));
     }
 
     public void UpdateScene() =>

@@ -21,4 +21,12 @@ public static class ExtRectangle
             Width = a.Width,
             Height = a.Height
         };
+
+    public static float GetRoundnessForRadius(Rectangle bounds, float radius)
+    {
+        float shorterSide = MathF.Min(bounds.Width, bounds.Height);
+        if (shorterSide <= 0f) return 0f;
+
+        return radius * 2f / shorterSide;
+    }
 }

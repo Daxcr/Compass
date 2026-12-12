@@ -9,7 +9,7 @@ public class MenuBar : Interactive
     {
         // We don't want window decorations for hyprland users
         // Screw them
-        if (Bootstrap.IsHypr())
+        if (Program.IsHypr())
             return;
 
         Children.Add(new CloseButton());
@@ -17,19 +17,54 @@ public class MenuBar : Interactive
         Children.Add(new MinimiseButton());
     }
 
+    public override void Update()
+    {
+        base.Update();
 
+        Scale.X = Raylib.GetScreenWidth();
+        Scale.Y = TabBar.BarPadding;
+
+        DragIfNeeded(MakeRectangle());
+        TryInterceptMouseButtons();
+        TryInterceptHover();
+    }
 
     public override void Render()
     {
-        Scale.X = Raylib.GetScreenWidth();
-        Scale.Y = TabBar.BarPadding;
         Raylib.DrawRectangleRec(MakeRectangle(), SurfaceColour);
 
-        Raylib.DrawTextEx(Bootstrap.Font, "File", new Vector2(8, 7), Bootstrap.FontSize, 1, DarkText);
-        Raylib.DrawTextEx(Bootstrap.Font, "Edit", new Vector2(52, 7), Bootstrap.FontSize, 1, DarkText);
-        Raylib.DrawTextEx(Bootstrap.Font, "View", new Vector2(98, 7), Bootstrap.FontSize, 1, DarkText);
+        Raylib.DrawTextEx(Program.Font, "File", new Vector2(8, 7), Program.FontSize, Program.FontSpacing, DarkText);
+        Raylib.DrawTextEx(Program.Font, "Edit", new Vector2(52, 7), Program.FontSize, Program.FontSpacing, DarkText);
+        Raylib.DrawTextEx(Program.Font, "View", new Vector2(98, 7), Program.FontSize, Program.FontSpacing, DarkText);
 
         base.Render();
+    }
+
+    private bool Dragging = false;
+    private Vector2 GrabOffset;
+
+    public void DragIfNeeded(Rectangle dragRegion)
+    {
+        if (Raylib.IsWindowMaximized())
+            return;
+
+        Vector2 mousePosition = Raylib.GetMousePosition();
+
+        if (Input.IsMouseButtonPressed(MouseButton.Left) && Raylib.CheckCollisionPointRec(mousePosition, dragRegion))
+        {
+            Dragging = true;
+            GrabOffset = mousePosition;
+        }
+
+        if (Raylib.IsMouseButtonReleased(MouseButton.Left))
+            Dragging = false;
+
+        // The mouse position stays stale until it moves
+        if (!Dragging || Raylib.GetMouseDelta() == Vector2.Zero)
+            return;
+
+        Vector2 position = Raylib.GetWindowPosition() + mousePosition - GrabOffset;
+        Raylib.SetWindowPosition((int)position.X, (int)position.Y);
     }
 
     private class CloseButton : Button

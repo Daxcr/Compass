@@ -23,4 +23,9 @@
     </Content>
   </ItemGroup>
 
+  <PropertyGroup>
+    <Version>0.0.0-dev</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
 </Project>

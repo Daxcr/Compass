@@ -7,13 +7,14 @@ public abstract class Interactive
 {
     public static Interactive? Root;
     public static readonly Color BaseColour = new(20, 20, 25);
-    public static readonly Color SurfaceColour = new(30, 30, 38);
+    public static readonly Color SurfaceColour = new(30, 30, 36);
     public static readonly Color LightSurfaceColour = new(40, 40, 48);
     public static readonly Color DarkText = new(180, 180, 192);
     public static readonly Color OutlineColour = new(40, 40, 50);
     public static readonly float Padding = 12f;
     public Vector2 Position = Vector2.Zero;
     public Vector2 Scale = Vector2.One;
+    public Interactive? Parent = null;
     public List<Interactive> Children = new();
 
     public virtual void Update()
@@ -35,4 +36,27 @@ public abstract class Interactive
             Width = Scale.X,
             Height = Scale.Y
         };
+
+    public void AddChild(Interactive child)
+    {
+        Children.Add(child);
+        child.Parent = this;
+    }
+
+    public void TryInterceptHover()
+    {
+        if (Input.IsHovering(MakeRectangle()))
+            Input.ConsumeHover();
+    }
+
+    public void TryInterceptMouseButtons()
+    {
+        if (Input.IsHovering(MakeRectangle()))
+        {
+            Input.ConsumeMouseButton(MouseButton.Left);
+            Input.ConsumeMouseButton(MouseButton.Middle);
+            Input.ConsumeMouseButton(MouseButton.Right);
+            Input.ConsumeMouseWheel();
+        }
+    }
 }

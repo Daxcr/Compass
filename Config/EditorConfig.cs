@@ -5,7 +5,7 @@ namespace Compass.Config;
 public class EditorConfig
 {
     public static EditorConfig? Instance;
-    public string? CelesteRoot { get; set; }
+    public string? CelesteRoot { get; set; } = null;
 
     public EditorConfig() =>
         Instance = this;

@@ -20,7 +20,7 @@ public class Trigger : Object
         Raylib.DrawRectangle((int)(Position.X + Parent.Position.X), (int)(Position.Y + Parent.Position.Y), (int)Dimensions.X, (int)Dimensions.Y, DefaultColour);
         Raylib.DrawRectangleLinesEx(rect, 1, DefaultColour);
 
-        Vector2 textSize = Raylib.MeasureTextEx(Bootstrap.LargeFont, Self!.__name, 5, 0.12f);
+        Vector2 textSize = Raylib.MeasureTextEx(Program.LargeFont, Self!.__name, 5, 0.12f);
 
         Vector2 center = new(
             rect.X + (Dimensions.X - textSize.X) / 2,
@@ -28,8 +28,8 @@ public class Trigger : Object
         );
         Vector2 shadow = center + new Vector2(0, 0.4f);
 
-        Raylib.DrawTextEx(Bootstrap.LargeFont, Self!.__name, shadow, 5, 0.12f, new Color(0, 0, 0, 80));
-        Raylib.DrawTextEx(Bootstrap.LargeFont, Self!.__name, center, 5, 0.12f, Color.White);
+        Raylib.DrawTextEx(Program.LargeFont, Self!.__name, shadow, 5, 0.12f, new Color(0, 0, 0, 80));
+        Raylib.DrawTextEx(Program.LargeFont, Self!.__name, center, 5, 0.12f, Color.White);
     }
 
     public override void Create() { }

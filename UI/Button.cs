@@ -6,8 +6,14 @@ public abstract class Button : Interactive
 {
     public string ButtonLabel = string.Empty;
     public bool IsHovering(Rectangle selectionArea) =>
-        Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), selectionArea);
+        Input.IsHovering(selectionArea);
 
-    public bool IsClicked(Rectangle selectionArea) =>
-        IsHovering(selectionArea) && Raylib.IsMouseButtonPressed(MouseButton.Left);
+    public bool IsClicked(Rectangle selectionArea)
+    {
+        bool clicked = IsHovering(selectionArea) && Input.IsMouseButtonPressed(MouseButton.Left);
+        if (clicked)
+            Input.ConsumeMouseButton(MouseButton.Left);
+
+        return clicked;
+    }
 }

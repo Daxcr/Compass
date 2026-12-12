@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Compass.Config;
 using Compass.Format;
 using Compass.Scripting;
 using Raylib_cs;
@@ -20,6 +21,14 @@ public static class AssetLoader
 
     // Lazy so a page is decoded only once
     private static Dictionary<string, Lazy<Image>> AtlasImages { get; } = new();
+
+    public static async Task LoadEverything()
+    {
+        LoadVanillaAssets(EditorConfig.Instance!.CelesteRoot!);
+        LoadLoennBase();
+
+        await Task.Delay(8000);
+    }
 
     public static void LoadVanillaAssets(string celesteRoot)
     {

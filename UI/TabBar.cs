@@ -19,27 +19,28 @@ public class TabBar : Interactive
         Scale.X = Raylib.GetScreenWidth();
         Scale.Y = BarHeight;
         Position.Y = BarPadding;
+
+        TryInterceptMouseButtons();
+        TryInterceptHover();
     }
     public override void Render()
     {
         Raylib.DrawRectangle((int)Position.X, (int)Position.Y, (int)Scale.X, (int)Scale.Y, BaseColour);
+
+        // Render the actual tabs before the outlines so they appear on top
+        base.Render();
+
         // Using DrawLine() makes it 2px thick
         // Curse OpenGL's line rasteriser
         Raylib.DrawRectangle((int)Position.X, (int)(Position.Y + Scale.Y - 1), (int)Scale.X, 1, OutlineColour);
         Raylib.DrawRectangle((int)Position.X, (int)Position.Y, (int)Scale.X, 1, OutlineColour);
-
-        // Tabs should be children, so they need to render afterwards
-        base.Render();
     }
-    public Tab NewTab(Scene scene)
+    public Tab NewTab()
     {
-        Tab tab = new() { Scene = scene };
-        tab.Position.X = (Bootstrap.Instance!.Tabs.Count * Tab.Width) + ScrollX;
+        Tab tab = new();
+        tab.Position.X = (Program.Tabs.Count * Tab.Width) + ScrollX;
         tab.Position.Y = BarPadding;
-        Children.Add(tab);
-
-        scene.Tab = tab;
-        scene.SetTabLabel();
+        AddChild(tab);
 
         return tab;
     }

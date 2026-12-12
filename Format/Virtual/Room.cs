@@ -187,6 +187,32 @@ public class Room
 
         foreach (Object obj in Objects)
             obj.Update();
+
+        if (!Selected)
+            return;
+
+        Vector2 mousePosition = Raylib.GetScreenToWorld2D(Raylib.GetMousePosition(), Parent.CameraWrapper.Camera);
+        Vector2 roundedPosition = new(float.Floor(mousePosition.X / 8f) * 8f, float.Floor(mousePosition.Y / 8f) * 8f);
+
+        Rectangle rect = new()
+        {
+            X = roundedPosition.X,
+            Y = roundedPosition.Y,
+            Width = 8,
+            Height = 8
+        };
+        // Raylib.DrawRectangleRec(rect, new Color(255, 255, 255, 60));
+
+        if (Input.IsMouseButtonDown(MouseButton.Middle))
+        {
+            Vector2 placePosition = (roundedPosition - Position) / Tileset.TileSize;
+
+            int tileX = (int)MathF.Floor(placePosition.X);
+            int tileY = (int)MathF.Floor(placePosition.Y);
+
+            ForegroundTiles?.SetTile(tileX, tileY, '1');
+            ForegroundTiles?.EnsureSurface();
+        }
     }
 
     private void UnloadIfOffscreenTooLong()
@@ -200,7 +226,7 @@ public class Room
         ResourcesUnloaded = true;
     }
 
-    private void UnloadResources()
+    public void UnloadResources()
     {
         UnloadLOD();
         BackgroundTiles?.UnloadSurface();
@@ -253,8 +279,9 @@ public class Room
             Parent.CameraWrapper.Camera
         );
 
-        if (!Raylib.IsMouseButtonPressed(MouseButton.Left) ||
-            !Raylib.CheckCollisionPointRec(mouseWorldPosition, Bounds))
+        if (!Input.IsMouseButtonPressed(MouseButton.Left) ||
+            !Input.IsHovering(Bounds, mouseWorldPosition) ||
+            Input.IsMouseButtonDown(MouseButton.Right))
             return;
 
         if (!Raylib.IsKeyDown(KeyboardKey.LeftShift))
@@ -285,20 +312,20 @@ public class Room
         if (zoom > DisableLabelRenderingZoom)
         {
             Raylib.DrawTextEx(
-                Bootstrap.Font,
+                Program.Font,
                 Name,
                 nameShadowPosition,
-                Bootstrap.FontSize / Parent.CameraWrapper.Camera.Zoom,
-                1f / Parent.CameraWrapper.Camera.Zoom,
+                Program.FontSize / Parent.CameraWrapper.Camera.Zoom,
+                Program.FontSpacing / Parent.CameraWrapper.Camera.Zoom,
                 new Color(0, 0, 0, 150)
             );
 
             Raylib.DrawTextEx(
-                Bootstrap.Font,
+                Program.Font,
                 Name,
                 namePosition,
-                Bootstrap.FontSize / Parent.CameraWrapper.Camera.Zoom,
-                1f / Parent.CameraWrapper.Camera.Zoom,
+                Program.FontSize / Parent.CameraWrapper.Camera.Zoom,
+                Program.FontSpacing / Parent.CameraWrapper.Camera.Zoom,
                 GetTextColour()
             );
         }
@@ -330,7 +357,7 @@ public class Room
     {
         Color colour = Tint;
 
-        colour.A = Selected ? (byte)60 : (byte)16;
+        colour.A = Selected ? (byte)40 : (byte)16;
 
         if (Filler)
             colour.A = (byte)(colour.A / 1.5f);

@@ -12,4 +12,18 @@ public static class UIBuild
         tabBar.Children.Add(sideBar);
         Interactive.Root = tabBar;
     }
+
+    public static void BuildGreeter()
+    {
+        GreeterText greeter = new();
+
+        Interactive.Root = greeter;
+    }
+
+    public static void BuildSetup()
+    {
+        SetupText setup = new();
+
+        Interactive.Root = setup;
+    }
 }
