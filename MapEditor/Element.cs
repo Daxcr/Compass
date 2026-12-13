@@ -1,4 +1,4 @@
-namespace Compass.Format;
+namespace Compass.MapEditor;
 
 #pragma warning disable
 public class Element

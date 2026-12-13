@@ -1,10 +1,8 @@
 using System.Numerics;
 using System.Text;
-using Compass.Format.Virtual.XML;
-using Compass.Loading;
 using Raylib_cs;
 
-namespace Compass.Format.Virtual;
+namespace Compass.MapEditor;
 
 public class Tileset : Object
 {

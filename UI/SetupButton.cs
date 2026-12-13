@@ -37,7 +37,10 @@ public class SetupButton : Button
     {
         DialogResult result = Dialog.FolderPicker();
         if (!result.IsOk)
+        {
+            OpenFolderDialog = null;
             return;
+        }
 
         EditorConfig.Instance?.CelesteRoot = result.Path;
         OpenFolderDialog = null;

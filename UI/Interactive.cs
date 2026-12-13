@@ -19,12 +19,12 @@ public abstract class Interactive
 
     public virtual void Update()
     {
-        foreach (Interactive child in Children)
+        foreach (Interactive child in Children.ToList())
             child.Update();
     }
     public virtual void Render()
     {
-        foreach (Interactive child in Children)
+        foreach (Interactive child in Children.ToList())
             child.Render();
     }
 

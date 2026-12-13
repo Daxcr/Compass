@@ -1,7 +1,7 @@
 using System.Numerics;
 using Raylib_cs;
 
-namespace Compass.Format.Virtual;
+namespace Compass.MapEditor;
 
 public class CompassMetadata
 {

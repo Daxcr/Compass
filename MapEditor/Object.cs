@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace Compass.Format.Virtual;
+namespace Compass.MapEditor;
 
 public abstract class Object
 {

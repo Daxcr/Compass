@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Xml.Linq;
 
-namespace Compass.Format.Virtual.XML;
+namespace Compass.MapEditor;
 
 // bro I'm sorry this is the worst code I've ever written
 // RIP to whoever has to maintain this pile of steaming shit
@@ -14,7 +14,13 @@ public class TilesetXml : Xml
     {
         Tilesets.Clear();
 
-        foreach (XElement tileset in XElement!.Elements("Tileset"))
+        var tilesets = XElement?.Elements("Tileset");
+
+        //
+        if (XElement is null || tilesets is null)
+            return;
+
+        foreach (XElement tileset in tilesets)
         {
             string? tilesetId = (string?)tileset.Attribute("id");
 

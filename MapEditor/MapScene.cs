@@ -1,7 +1,4 @@
 using Raylib_cs;
-using Compass.Format;
-using Compass.Format.Virtual;
-using Compass.Format.Virtual.XML;
 using System.Numerics;
 using Compass.Config;
 using Compass.MapEditor.UI;
@@ -12,6 +9,7 @@ namespace Compass.MapEditor;
 
 public class MapScene : Scene
 {
+    private const string Module = "MAP";
     public ToolSelector ToolSelector = new();
     public CompassMetadata? CompassMetadata;
     public EverestMeta? EverestMeta;
@@ -21,6 +19,7 @@ public class MapScene : Scene
     public List<Room> ActiveRooms = new();
     public MapXmls? MapXmls;
     public string MapPath;
+    public bool FailedToLoad = false;
 
     private Task? LoadTask;
 
@@ -34,7 +33,28 @@ public class MapScene : Scene
     private async Task Load(string path)
     {
         Tab.Busy = true;
-        Map = await MapSerialiser.DeserialiseFile(path);
+        Toast.CreateToast(Toast.ToastType.Normal, $"Opening: {path}");
+        Map = MapSerialiser.DeserialiseFile(path, out var output);
+
+        FailedToLoad = output != MapSerialiser.SerialiserOutput.OK;
+
+        if (!FailedToLoad)
+            return;
+
+        switch (output)
+        {
+            case MapSerialiser.SerialiserOutput.MALFORMED:
+                Toast.CreateToast(Toast.ToastType.VeryBad, "Failed to load map: Malformed data");
+                break;
+
+            case MapSerialiser.SerialiserOutput.NOT_A_MAP:
+                Toast.CreateToast(Toast.ToastType.VeryBad, "Failed to load map: Not a map");
+                break;
+
+            default:
+                Toast.CreateToast(Toast.ToastType.VeryBad, "Failed to load map");
+                break;
+        }
     }
 
     private void FinishLoading()
@@ -47,20 +67,15 @@ public class MapScene : Scene
         Task completedTask = LoadTask;
         LoadTask = null;
 
-        try
-        {
-            // Will rethrow if needed
-            completedTask.GetAwaiter().GetResult();
+        if (FailedToLoad)
+            return;
 
-            // Raylib needs these on the main thread because "graphics"
-            MapXmls = new(EditorConfig.Instance!.CelesteRoot!);
-            GetEmbeddedMetadata();
-            CreateRooms();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex);
-        }
+        completedTask.GetAwaiter().GetResult();
+
+        // Raylib needs these on the main thread because "graphics"
+        MapXmls = new(EditorConfig.Instance!.CelesteRoot!);
+        GetEmbeddedMetadata();
+        CreateRooms();
     }
     public override void SetTabLabel() =>
         Tab?.TabLabel = Path.GetFileName(MapPath) ?? "Map";
@@ -83,6 +98,9 @@ public class MapScene : Scene
     {
         FinishLoading();
 
+        if (FailedToLoad)
+            return;
+
         ToolSelector.Update();
         CameraWrapper.Update(this);
 
@@ -98,6 +116,12 @@ public class MapScene : Scene
         Raylib.ClearBackground(Color.Black); // In case I ever add custom shader backgrounds
         DrawDefaultBG();
 
+        if (FailedToLoad)
+        {
+            DrawErrText();
+            return;
+        }
+
         Raylib.BeginMode2D(CameraWrapper.Camera);
 
         DrawRooms();
@@ -107,6 +131,17 @@ public class MapScene : Scene
         Raylib.EndMode2D();
 
         ToolSelector.Render();
+    }
+
+    private void DrawErrText()
+    {
+        Vector2 middle = Raylib.GetScreenCenter();
+        middle.X += (SideBar.BarWidth + ActionBar.BarWidth) / 2f;
+
+        Vector2 offset = Raylib.MeasureTextEx(Program.LargeFont, "Failed to load", Program.LargeFontSize, Program.FontSpacing) / 2f;
+        middle -= offset;
+
+        Raylib.DrawTextEx(Program.LargeFont, "Failed to load", middle, Program.LargeFontSize, Program.FontSpacing, new Color(150, 150, 150));
     }
 
     private void UpdateKeybinds()

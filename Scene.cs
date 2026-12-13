@@ -13,7 +13,7 @@ public abstract class Scene
     public abstract void Destroy();
 
     public static readonly Color Background = new(22, 22, 27);
-    public static readonly Shader BackgroundShader = Raylib.LoadShader(null, Path.Combine(AppContext.BaseDirectory, "resources", "bg.fs"));
+    public static Shader BackgroundShader;
     public static int ZoomLoc;
     public static int CameraPositionLoc;
     public static int TimeLoc;
@@ -23,6 +23,9 @@ public abstract class Scene
         Tab = tab;
         tab.Scene = this;
     }
+
+    public static void LoadBGShader() =>
+        BackgroundShader = Raylib.LoadShader(null, Path.Combine(AppContext.BaseDirectory, "resources", "bg.fs"));
 
     public static void GetShaderUniforms()
     {

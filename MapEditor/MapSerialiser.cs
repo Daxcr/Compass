@@ -1,9 +1,16 @@
 using System.Text;
 
-namespace Compass.Format;
+namespace Compass.MapEditor;
 
 public static class MapSerialiser
 {
+    public enum SerialiserOutput
+    {
+        OK,
+        NOT_A_MAP,
+        MALFORMED
+    }
+    private const string Module = "SERIALISER";
     private const string Header = "CELESTE MAP";
     private const string TileDataAttributeName = "innerText";
 
@@ -19,13 +26,25 @@ public static class MapSerialiser
         RunLengthString = 7
     }
 
-    public static async Task<Root> DeserialiseFile(string path)
+    public static Root DeserialiseFile(string path, out SerialiserOutput output)
     {
-        using FileStream stream = File.OpenRead(path);
+        try
+        {
+            Logger.Log(Module, Logger.LogType.INFO, $"Loading map: {path}");
+            using FileStream stream = File.OpenRead(path);
 
-        Root root = Deserialise(stream);
-        root.Path = path;
-        return root;
+            Root root = Deserialise(stream, out SerialiserOutput _output);
+            output = _output;
+            root.Path = path;
+
+            return root;
+        }
+        catch (Exception ex)
+        {
+            output = SerialiserOutput.MALFORMED;
+            Logger.Log(Module, Logger.LogType.ERR, $"Tried to load a malformed map.\n{ex}");
+            return new();
+        }
     }
 
     public static void SerialiseFile(Root map, string path)
@@ -34,24 +53,37 @@ public static class MapSerialiser
         Serialise(map, stream);
     }
 
-    public static Root Deserialise(Stream stream)
+    public static Root Deserialise(Stream stream, out SerialiserOutput output)
     {
         using BinaryReader reader = new(stream, Encoding.UTF8, leaveOpen: true);
 
         if (reader.ReadString() != Header)
-            throw new InvalidDataException("Not a Celeste map.");
+        {
+            Logger.Log(Module, Logger.LogType.ERR, $"Missing header. This likely isn't a Celeste map.");
+            output = SerialiserOutput.NOT_A_MAP;
+            return new();
+        }
 
         string package = reader.ReadString();
         string[] lookup = ReadLookup(reader);
 
         Root map = new() { package = package };
         ReadElement(reader, lookup, map);
+
+        output = SerialiserOutput.OK;
         return map;
     }
 
     public static void Serialise(Root map, Stream stream)
     {
-        string package = map.package ?? throw new InvalidDataException("Root needs a package.");
+        string? package = map.package;
+
+        if (package is null)
+        {
+            string fallback = "unknown";
+            Logger.Log(Module, Logger.LogType.WARN, $"Root needs a package. Defaulting to \"{fallback}\" as a fallback name.");
+            package = fallback;
+        }
 
         LookupTable lookup = new();
         CollectStrings(map, lookup);

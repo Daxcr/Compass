@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Raylib_cs;
 
-namespace Compass.Format;
+namespace Compass;
 
 public static class Cache
 {

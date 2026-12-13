@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Compass.Format.Virtual.XML;
+namespace Compass.MapEditor;
 
 public abstract class Xml
 {

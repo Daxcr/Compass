@@ -1,4 +1,4 @@
-namespace Compass.Format.Virtual;
+namespace Compass.MapEditor;
 
 public class EverestMeta
 {

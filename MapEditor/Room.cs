@@ -1,10 +1,7 @@
 using System.Numerics;
-using Compass.Loading;
-using Compass.MapEditor;
-using Compass.Math;
 using Raylib_cs;
 
-namespace Compass.Format.Virtual;
+namespace Compass.MapEditor;
 
 public class Room
 {

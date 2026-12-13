@@ -2,7 +2,6 @@
 using System.Reflection;
 using System.Runtime;
 using Compass.Config;
-using Compass.Format;
 using Compass.MapEditor;
 using Compass.UI;
 using Compass.Windows;
@@ -43,36 +42,29 @@ public static class Program
 
         EditorConfig.Reload(data);
 
+        // Dimensions of the greeter
         const int ScreenWidth = 700;
         const int ScreenHeight = 500;
 
-        // Resizing is set later once the greeter finishes
-        Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.UndecoratedWindow);
-        Raylib.InitWindow(ScreenWidth, ScreenHeight, "Compass Editor");
-        Raylib.SetTargetFPS(-1);
-        Raylib.SetExitKey(KeyboardKey.Null);
-        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
-
-        WindowBehaviour.EnableRoundedCorners();
-
-        Font = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Lexend-Regular.ttf"), FontSize, null, 0);
-        LargeFont = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Lexend-Regular.ttf"), LargeFontSize, null, 0);
-
-        Raylib.SetTextureFilter(Font.Texture, TextureFilter.Bilinear);
-        Raylib.SetTextureFilter(LargeFont.Texture, TextureFilter.Bilinear);
+        CreateWindow(ScreenWidth, ScreenHeight);
 
         if (FirstTimeUser)
         {
             UIBuild.BuildSetup();
             RunSetup();
+            EditorConfig.Instance?.Write();
         }
 
         UIBuild.BuildGreeter();
         RunGreeter();
 
-        // The window should only be resizable AFTER using the greeter
-        // TODO: Dragging anywhere on the greeter moves it
-        Raylib.SetWindowState(ConfigFlags.ResizableWindow);
+        // Be a tidy kiwi
+        Raylib.UnloadFont(Font);
+        Raylib.UnloadFont(LargeFont);
+
+        Raylib.CloseWindow();
+
+        CreateWindow(1280, 720, true);
 
         unsafe { WindowBehaviour.Install((nint)Raylib.GetWindowHandle()); }
 
@@ -83,9 +75,32 @@ public static class Program
         Run();
     }
 
+    private static void CreateWindow(int width, int height, bool resizeable = false)
+    {
+        if (resizeable)
+            Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.UndecoratedWindow | ConfigFlags.ResizableWindow);
+        else
+            Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.UndecoratedWindow);
+        Raylib.InitWindow(width, height, "Compass Editor");
+        Raylib.SetTargetFPS(-1);
+        Raylib.SetExitKey(KeyboardKey.Null);
+        Raylib.SetTraceLogLevel(TraceLogLevel.Warning);
+
+        Scene.LoadBGShader();
+
+        WindowBehaviour.EnableRoundedCorners();
+
+        Font = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Lexend-Regular.ttf"), FontSize, null, 0);
+        LargeFont = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Lexend-Regular.ttf"), LargeFontSize, null, 0);
+
+        Raylib.SetTextureFilter(Font.Texture, TextureFilter.Bilinear);
+        Raylib.SetTextureFilter(LargeFont.Texture, TextureFilter.Bilinear);
+    }
+
     public static void RunSetup()
     {
         Scene.GetShaderUniforms();
+
         while (EditorConfig.Instance?.CelesteRoot == null)
         {
             Input.Reset();
@@ -98,15 +113,29 @@ public static class Program
 
             Interactive.Root?.Render();
 
+            SetToastPositionToCorner();
+
+            Toast.UpdateToasts();
+            Toast.RenderToasts();
+
             Raylib.EndDrawing();
 
             Input.ApplyMouseCursor();
         }
     }
 
+    private static void SetToastPositionToCorner()
+    {
+        Vector2 toastPos = new();
+        toastPos.Y = Raylib.GetScreenHeight() - 6;
+        toastPos.X = 6;
+        Toast.ToastPosition = toastPos;
+    }
+
     public static Task? LoadingTask;
     public static void RunGreeter()
     {
+        SetToastPositionToCorner(); // Set the toast position early since AssetLoader can make toasts
         LoadingTask = Task.Run(() => AssetLoader.LoadEverything());
 
         Scene.GetShaderUniforms();
@@ -123,6 +152,9 @@ public static class Program
             Interactive.Root?.Render();
             DrawBusy(0);
 
+            Toast.UpdateToasts();
+            Toast.RenderToasts();
+
             Raylib.EndDrawing();
 
             Input.ApplyMouseCursor();
@@ -131,6 +163,7 @@ public static class Program
 
     public static void Run()
     {
+        Scene.GetShaderUniforms();
         while (!Raylib.WindowShouldClose())
         {
             if (!IsHypr())
@@ -166,12 +199,18 @@ public static class Program
                 SelectedTab = 0; // fallback, in case something goes horribly wrong! (blame Dax's shoddy programming)
 
             Interactive.Root?.Update();
+            Scene.SetUniformsToDefault();
             Tabs[SelectedTab].UpdateScene();
 
             Raylib.BeginDrawing();
 
             Tabs[SelectedTab].RenderScene();
             Interactive.Root?.Render();
+
+            SetToastPositionToSidebar();
+
+            Toast.UpdateToasts();
+            Toast.RenderToasts();
 
 #if DEBUG
             int fpsPadding = 6;
@@ -181,6 +220,14 @@ public static class Program
 
             Input.ApplyMouseCursor();
         }
+    }
+
+    private static void SetToastPositionToSidebar()
+    {
+        Vector2 toastPos = new();
+        toastPos.Y = Raylib.GetScreenHeight() - 6;
+        toastPos.X = 6 + SideBar.BarWidth + ActionBar.BarWidth;
+        Toast.ToastPosition = toastPos;
     }
 
     private static void OpenFile()

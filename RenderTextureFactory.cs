@@ -1,6 +1,6 @@
 using Raylib_cs;
 
-namespace Compass.Loading;
+namespace Compass;
 
 public static class RenderTextureFactory
 {

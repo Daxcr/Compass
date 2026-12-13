@@ -1,15 +1,15 @@
-using System.Collections.Concurrent;
 using Compass.Config;
-using Compass.Format;
 using Compass.Scripting;
+using Compass.UI;
 using Raylib_cs;
 
-namespace Compass.Format;
+namespace Compass;
 
 public readonly record struct SpriteRegion(string Page, Rectangle Source, int OffsetX, int OffsetY, int RealWidth, int RealHeight);
 
 public static class AssetLoader
 {
+    private const string Module = "ASSETS";
     public static readonly string GraphicsPath = Path.Combine("Content", "Graphics");
     public static readonly string AtlasesPath = Path.Combine(GraphicsPath, "Atlases");
     public static readonly string MetaPath = Path.Combine(AtlasesPath, "Gameplay.meta");
@@ -34,6 +34,14 @@ public static class AssetLoader
     {
         string metaFile = Path.Combine(celesteRoot, MetaPath);
         string atlasesDirectory = Path.Combine(celesteRoot, AtlasesPath);
+
+        if (!File.Exists(metaFile))
+        {
+            Logger.Log(Module, Logger.LogType.ERR, $"File {metaFile} doesn't exist");
+            Toast.CreateToast(Toast.ToastType.VeryBad, "Can't find vanilla assets");
+            return;
+        }
+
         using BinaryReader reader = new(File.OpenRead(metaFile));
 
         SkipMetaHeader(reader);
