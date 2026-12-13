@@ -20,6 +20,7 @@ public class MapScene : Scene
     public MapXmls? MapXmls;
     public string MapPath;
     public bool FailedToLoad = false;
+    public bool IsolateSelectedRooms = false;
 
     private Task? LoadTask;
 
@@ -155,6 +156,19 @@ public class MapScene : Scene
                 CompassMetadata?.CreateComment(mouseWorldPosition, "Hello!");
             }
         }
+
+        if (Input.IsKeyPressed(KeyboardKey.Tab))
+        {
+            IsolateSelectedRooms = !IsolateSelectedRooms;
+
+            if (!IsolateSelectedRooms)
+                return;
+
+            if (ActiveRooms.Count == 1)
+                Toast.CreateToast(Toast.ToastType.Normal, $"Isolated 1 room");
+            else
+                Toast.CreateToast(Toast.ToastType.Normal, $"Isolated {ActiveRooms.Count} rooms");
+        }
     }
 
     private bool SelectingRegion = false;
@@ -228,7 +242,14 @@ public class MapScene : Scene
 
     private void UpdateRooms()
     {
-        foreach (Room room in Rooms)
+        List<Room> rooms;
+
+        if (IsolateSelectedRooms)
+            rooms = Rooms.Where(room => ActiveRooms.Contains(room)).ToList();
+        else
+            rooms = Rooms;
+
+        foreach (Room room in rooms)
             room.Update();
     }
 
@@ -244,19 +265,20 @@ public class MapScene : Scene
 
     private void DrawRooms()
     {
-        foreach (Room room in Rooms)
+        List<Room> rooms;
+
+        if (IsolateSelectedRooms)
+            rooms = Rooms.Where(room => ActiveRooms.Contains(room)).ToList();
+        else
+            rooms = Rooms;
+
+        foreach (Room room in rooms)
         {
             // Selected rooms shouldn't be culled imo, otherwise their handles could disappear early when panned offscreen
             if (!room.Selected && !Raylib.CheckCollisionRecs(room.Bounds, GetVisibleArea()))
                 continue;
 
             room.Render();
-        }
-
-        foreach (Room room in Rooms)
-        {
-            if (!room.Selected || ActiveRooms.Count != 1)
-                continue;
         }
     }
 

@@ -166,7 +166,8 @@ public class Room
 
     public void Update()
     {
-        CalculateSelection();
+        if (!Parent.IsolateSelectedRooms)
+            CalculateRoomSelection();
 
         if (!Selected && !Raylib.CheckCollisionRecs(Bounds, Parent.GetVisibleArea()))
         {
@@ -269,7 +270,7 @@ public class Room
         Raylib.EndTextureMode();
     }
 
-    private void CalculateSelection()
+    private void CalculateRoomSelection()
     {
         Vector2 mouseWorldPosition = Raylib.GetScreenToWorld2D(
             Raylib.GetMousePosition(),
@@ -327,8 +328,8 @@ public class Room
             );
         }
 
-        float outlineThickness = Selected ? 3.5f : 1f;
-        float blackOutlineThickness = Selected ? 1f : 0f;
+        float outlineThickness = Selected && !Parent.IsolateSelectedRooms ? 3.5f : 1f;
+        float blackOutlineThickness = Selected && !Parent.IsolateSelectedRooms ? 1f : 0f;
         Raylib.DrawRectangleLinesEx(Bounds, outlineThickness / Parent.CameraWrapper.Camera.Zoom, GetOutlineColour());
         Raylib.DrawRectangleLinesEx(Bounds, blackOutlineThickness / Parent.CameraWrapper.Camera.Zoom, Color.Black);
     }
@@ -354,6 +355,8 @@ public class Room
     {
         Color colour = Tint;
 
+        // I believe it looks better when a room has its background at a higher
+        // opacity, regardless if it is isolated or not
         colour.A = Selected ? (byte)40 : (byte)16;
 
         if (Filler)
@@ -364,7 +367,7 @@ public class Room
 
     private Color GetOutlineColour()
     {
-        if (Selected)
+        if (Selected && !Parent.IsolateSelectedRooms)
             return Filler ? Color.Yellow : Color.White;
 
         if (Filler)
