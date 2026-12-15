@@ -91,6 +91,8 @@ public abstract class ShapeTool : Tool
 
         if (operations.Count > 0)
             Scene.History.Push(new CompoundOperation(operations));
+
+        Scene.IsDirty = true;
     }
 
     private IEditOperation? CreateRoomOperation(Room room, List<TilePosition> worldTiles, char tile)

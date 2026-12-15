@@ -5,6 +5,7 @@ namespace Compass.UI;
 
 public class GreeterText : Interactive
 {
+    private static GreeterText? Instance;
     public const int VerticalOffset = 30;
     private const float FooterScale = 0.5f;
     public string Footer { get; set
@@ -18,11 +19,14 @@ public class GreeterText : Interactive
     private Vector2 FooterSize;
     public GreeterText()
     {
+        Instance = this;
         TitleSize = Raylib.MeasureTextEx(Program.LargeFont, Title, Program.LargeFontSize, Program.FontSpacing);
         FooterSize = Raylib.MeasureTextEx(Program.LargeFont, Footer, Program.LargeFontSize * FooterScale, Program.FontSpacing);
 
         AddChild(new VersionNumber());
     }
+    public static void SetText(string footer) =>
+        Instance?.Footer = footer;
     public override void Render()
     {
         Vector2 titlePosition = Raylib.GetScreenCenter() - (TitleSize / 2) - new Vector2(0, VerticalOffset);

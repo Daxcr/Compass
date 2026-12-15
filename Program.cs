@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using System.Diagnostics;
+using System.Numerics;
 using System.Reflection;
 using System.Runtime;
 using Compass.Config;
@@ -78,9 +79,9 @@ public static class Program
     private static void CreateWindow(int width, int height, bool resizeable = false)
     {
         if (resizeable)
-            Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.UndecoratedWindow | ConfigFlags.ResizableWindow);
+            Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.UndecoratedWindow | ConfigFlags.ResizableWindow);
         else
-            Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.VSyncHint | ConfigFlags.UndecoratedWindow);
+            Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint | ConfigFlags.UndecoratedWindow);
         Raylib.InitWindow(width, height, "Compass Editor");
         Raylib.SetTargetFPS(-1);
         Raylib.SetExitKey(KeyboardKey.Null);
@@ -188,6 +189,13 @@ public static class Program
                 GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
             }
 
+            if (Raylib.IsKeyPressed(KeyboardKey.F5) && Raylib.IsKeyDown(KeyboardKey.LeftControl))
+            {
+                string executable = Environment.ProcessPath!;
+                Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true });
+                Environment.Exit(0);
+            }
+
             if (Tabs.Count == 0)
             {
                 Tab tab = TabBar.Instance!.NewTab();
@@ -201,7 +209,6 @@ public static class Program
             Interactive.Root?.Update();
             Scene.SetUniformsToDefault();
             Tabs[SelectedTab].UpdateScene();
-
             Raylib.BeginDrawing();
 
             Tabs[SelectedTab].RenderScene();

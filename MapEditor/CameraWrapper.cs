@@ -19,11 +19,14 @@ public class CameraWrapper
     private static readonly float MaximumZoom = float.Pow(1.35f, 16f);
     private Vector2 MousePosOnPan;
 
-    public void Update(Scene parent)
+    public void Update(MapScene parent)
     {
         Vector2 screenCenter = Raylib.GetScreenCenter();
 
         int scroll = System.Math.Sign(Input.GetMouseWheelMove());
+
+        if (scroll != 0)
+            parent.IsDirty = true;
 
         if (scroll == 1)
             Camera.Zoom *= 1.35f;
@@ -65,6 +68,8 @@ public class CameraWrapper
             Target += offset;
             Camera.Target = (Vector2)Target;
             Raylib.SetMousePosition((int)MousePosOnPan.X, (int)MousePosOnPan.Y);
+
+            parent.IsDirty = true;
         }
     }
 }

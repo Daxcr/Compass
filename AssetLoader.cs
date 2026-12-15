@@ -13,6 +13,7 @@ public static class AssetLoader
     public static readonly string GraphicsPath = Path.Combine("Content", "Graphics");
     public static readonly string AtlasesPath = Path.Combine(GraphicsPath, "Atlases");
     public static readonly string MetaPath = Path.Combine(AtlasesPath, "Gameplay.meta");
+    public const string ModPath = "Mods";
 
     private const int BytesPerPixel = 4;
     private const byte OpaqueAlpha = 255;
@@ -26,6 +27,8 @@ public static class AssetLoader
     {
         LoadVanillaAssets(EditorConfig.Instance!.CelesteRoot!);
         LoadLoennBase();
+
+        await IndexEverything();
 
         await Task.Delay(2000);
     }
@@ -184,6 +187,25 @@ public static class AssetLoader
 
             // Gets cached anyways
             new Script(File.ReadAllText(file));
+        }
+    }
+
+    public static async Task IndexEverything()
+    {
+        GreeterText.SetText("Indexing...");
+        string modPath = Path.Combine(EditorConfig.Instance!.CelesteRoot!, ModPath);
+
+        if (!Path.Exists(modPath))
+        {
+            Logger.Log(Module, Logger.LogType.WARN, "Nothing to index");
+            return;
+        }
+
+        IEnumerable<string> packagedMods = Directory.EnumerateFiles(modPath, "*.zip");
+
+        foreach (string mod in packagedMods)
+        {
+
         }
     }
 }
