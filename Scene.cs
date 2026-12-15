@@ -12,7 +12,11 @@ public abstract class Scene
     public abstract void SetTabLabel();
     public abstract void Destroy();
 
-    public static readonly Color Background = new(22, 22, 27);
+    public EditHistory History = new();
+    public bool HasUnsavedChanges =>
+        History.IsDirty;
+
+    public static readonly Color Background = new(24, 24, 30);
     public static Shader BackgroundShader;
     public static int ZoomLoc;
     public static int CameraPositionLoc;
@@ -22,6 +26,31 @@ public abstract class Scene
     {
         Tab = tab;
         tab.Scene = this;
+    }
+
+    public void UpdateDefaultKeybinds()
+    {
+        if (Raylib.IsKeyDown(KeyboardKey.LeftControl))
+            CtrlCommands();
+    }
+
+    private void CtrlCommands()
+    {
+        if (Raylib.IsKeyPressed(KeyboardKey.Z))
+        {
+            if (!History.CanUndo)
+                Toast.CreateToast(Toast.ToastType.Bad, "End of history");
+            else
+                History.Undo();
+        }
+
+        if (Raylib.IsKeyPressed(KeyboardKey.Y))
+        {
+            if (!History.CanRedo)
+                Toast.CreateToast(Toast.ToastType.Bad, "Beginning of history");
+            else
+                History.Redo();
+        }
     }
 
     public static void LoadBGShader() =>

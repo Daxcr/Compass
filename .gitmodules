@@ -1,0 +1,3 @@
+[submodule "extern/selene"]
+	path = extern/selene
+	url = https://github.com/Vexatos/Selene

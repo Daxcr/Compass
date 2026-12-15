@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Compass.MapEditor;
@@ -16,7 +17,6 @@ public class TilesetXml : Xml
 
         var tilesets = XElement?.Elements("Tileset");
 
-        //
         if (XElement is null || tilesets is null)
             return;
 
@@ -31,7 +31,7 @@ public class TilesetXml : Xml
             Tilesets.Add(tilesetId[0], tileset);
         }
     }
-    public TilesetSlice? GetTileData(char tilesetID, string neighbours, Vector2 position)
+    public TileGridSlice? GetTileData(char tilesetID, string neighbours, Vector2 position)
     {
         if (!Tilesets.TryGetValue(tilesetID, out XElement? data))
             return null;
@@ -43,7 +43,7 @@ public class TilesetXml : Xml
             return null;
 
         string[] coordinates = tileOptions[PickVariantIndex(position, tileOptions.Length)].Split(',');
-        return new TilesetSlice((string?)data.Attribute("path") ?? "", int.Parse(coordinates[0]), int.Parse(coordinates[1]));
+        return new TileGridSlice((string?)data.Attribute("path") ?? "", int.Parse(coordinates[0]), int.Parse(coordinates[1]));
     }
 
     private XElement? FindMatchingSet(XElement tileset, string neighbours)
@@ -68,6 +68,36 @@ public class TilesetXml : Xml
         Tilesets.TryGetValue(tilesetID, out XElement? data) &&
         (string?)data.Attribute("ignores") is { } ignores &&
         (ignores == "*" || ignores.Split(',').Contains(otherTile.ToString()));
+
+    public IEnumerable<GetTilesetInfos> GetTilesetInfos(bool isBackground) =>
+        Tilesets.Select(pair => new GetTilesetInfos(pair.Key, GetDisplayName(pair.Value, isBackground)));
+
+    private static string GetDisplayName(XElement tileset, bool isBackground)
+    {
+        string? displayName = (string?)tileset.Attribute("displayName");
+        if (!string.IsNullOrEmpty(displayName))
+            return displayName;
+
+        string path = (string?)tileset.Attribute("path") ?? "";
+        string fileName = path.Replace('\\', '/').Split('/')[^1];
+
+        if (isBackground && fileName.Length > 2 && fileName.StartsWith("bg", StringComparison.Ordinal))
+            fileName = fileName[2..];
+
+        return Humanise(fileName);
+    }
+
+    private static string Humanise(string name)
+    {
+        string spaced = name.Replace('_', ' ').Replace('/', ' ');
+        spaced = Regex.Replace(spaced, "(?<=[a-z])(?=[A-Z])", " ");
+
+        IEnumerable<string> words = spaced
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => char.ToUpperInvariant(word[0]) + word[1..]);
+
+        return string.Join(' ', words);
+    }
 }
 
-public record struct TilesetSlice(string TilesetSprite, int Column, int Row);
+public record struct TileGridSlice(string TileGridSprite, int Column, int Row);

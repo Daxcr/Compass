@@ -4,7 +4,7 @@ using Raylib_cs;
 
 namespace Compass.MapEditor;
 
-public class Tileset : Object
+public class TileGrid : Object
 {
     public char[,]? Tiles;
     public RenderTexture2D? Surface = null;
@@ -20,7 +20,7 @@ public class Tileset : Object
     public static string GetLayerName(Layer layer) =>
         LayerNames[layer];
 
-    public Dictionary<char, Color> MissingTilesetColours = new();
+    public Dictionary<char, Color> MissingTileGridColours = new();
 
     public string? GetRawTileData()
     {
@@ -30,19 +30,17 @@ public class Tileset : Object
         return layerElement?.Attributes.GetValueOrDefault("innerText") as string;
     }
 
-    public static char[,] ParseTiles(string? rawTileData)
+    public static char[,] ParseTiles(string? rawTileData, int widthInTiles, int heightInTiles)
     {
-        if (string.IsNullOrEmpty(rawTileData))
-            return new char[0, 0];
+        // The base size should be set immediately, so the tilegrid can fit a whole room even if it is optimised
+        char[,] tiles = new char[widthInTiles, heightInTiles];
+        string[] rows = (rawTileData ?? "").ReplaceLineEndings("\n").Split('\n');
 
-        string[] rows = rawTileData.ReplaceLineEndings("\n").Split('\n');
-        int columnCount = rows.Max(row => row.Length);
-        char[,] tiles = new char[columnCount, rows.Length];
-
-        for (int y = 0; y < rows.Length; y++)
+        for (int y = 0; y < heightInTiles; y++)
         {
-            for (int x = 0; x < columnCount; x++)
-                tiles[x, y] = x < rows[y].Length ? rows[y][x] : '0';
+            string row = y < rows.Length ? rows[y] : "";
+            for (int x = 0; x < widthInTiles; x++)
+                tiles[x, y] = x < row.Length ? row[x] : '0';
         }
 
         return tiles;
@@ -50,10 +48,9 @@ public class Tileset : Object
 
     public const int TileSize = 8;
 
-    public override void Create()
-    {
+    public override void Create() =>
         Texture = AssetLoader.GetSpriteTexture("tilesets/template");
-    }
+
     public override void Update() =>
         EnsureSurface();
 
@@ -112,7 +109,7 @@ public class Tileset : Object
         Raylib.EndTextureMode();
     }
 
-    private Dictionary<Vector2, TilesetSlice?> Cache = new();
+    private Dictionary<Vector2, TileGridSlice?> Cache = new();
     private void PlaceTile(int x, int y)
     {
         char tile = Tiles![x, y];
@@ -124,19 +121,19 @@ public class Tileset : Object
             Parent.Parent.MapXmls!.BackgroundTiles;
 
         Vector2 position = new(x, y);
-        if (!Cache.TryGetValue(position, out TilesetSlice? s))
+        if (!Cache.TryGetValue(position, out TileGridSlice? s))
         {
             s = xml.GetTileData(tile, BuildNeighbours(x, y, tile, xml), position);
             Cache.Add(position, s);
         }
 
-        if (s is not TilesetSlice slice)
+        if (s is not TileGridSlice slice)
         {
-            Raylib.DrawRectangle(x * TileSize, y * TileSize, TileSize, TileSize, GetTilesetColour(tile));
+            Raylib.DrawRectangle(x * TileSize, y * TileSize, TileSize, TileSize, GetTileGridColour(tile));
             return;
         }
 
-        DrawTile(x, y, slice.Column, slice.Row, (Texture2D)AssetLoader.GetSpriteTexture("tilesets/" + slice.TilesetSprite)!);
+        DrawTile(x, y, slice.Column, slice.Row, (Texture2D)AssetLoader.GetSpriteTexture("tilesets/" + slice.TileGridSprite)!);
     }
 
     private string BuildNeighbours(int x, int y, char tile, TilesetXml xml)
@@ -185,13 +182,13 @@ public class Tileset : Object
         Raylib.DrawTextureRec(texture, sourceArea, new Vector2(x * TileSize, y * TileSize), Color.White);
     }
 
-    private Color GetTilesetColour(char tileID)
+    private Color GetTileGridColour(char tileID)
     {
-        if (MissingTilesetColours.TryGetValue(tileID, out Color colour))
+        if (MissingTileGridColours.TryGetValue(tileID, out Color colour))
             return colour;
 
         Color randomColour = RandomColourFromCharacter(tileID);
-        MissingTilesetColours.Add(tileID, randomColour);
+        MissingTileGridColours.Add(tileID, randomColour);
 
         return randomColour;
     }
@@ -228,5 +225,13 @@ public class Tileset : Object
             for (int offsetX = -2; offsetX <= 2; offsetX++)
                 Cache.Remove(new Vector2(x + offsetX, y + offsetY));
         }
+    }
+
+    public char GetTile(int x, int y)
+    {
+        if (Tiles is null || x < 0 || y < 0 || x >= Tiles.GetLength(0) || y >= Tiles.GetLength(1))
+            return '0';
+
+        return Tiles[x, y];
     }
 }

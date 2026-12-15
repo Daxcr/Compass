@@ -4,6 +4,7 @@ namespace Compass.UI;
 
 public class SideBar : Interactive
 {
+    private const int MinWidth = 250;
     private const int MaxWidth = 600;
     public static int BarWidth = 280;
     private bool Adjusting = false;
@@ -33,7 +34,7 @@ public class SideBar : Interactive
 
         if (Adjusting)
         {
-            BarWidth = (int)float.Clamp(mouseX - ActionBar.BarWidth, 0, MaxWidth);
+            BarWidth = (int)float.Clamp(mouseX - ActionBar.BarWidth, MinWidth, MaxWidth);
             Input.SetMouseCursor(MouseCursor.ResizeEw);
             Input.ConsumeMouseButton(MouseButton.Left);
         }

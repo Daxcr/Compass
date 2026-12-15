@@ -362,6 +362,6 @@ public static class Program
             Width = Raylib.GetScreenWidth() * widthMultiplier,
             Height = 3
         };
-        Raylib.DrawRectangleRec(line, new Color(30, 191, 255, 255));
+        Raylib.DrawRectangleRec(line, new Color(30, 191, 255));
     }
 }

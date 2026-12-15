@@ -15,8 +15,8 @@ public class CameraWrapper
 
     private bool Panning = false;
     private bool TryPanning = false;
-    private static float MinimumZoom = 0.0019342813f;
-    private static float MaximumZoom = 135.52528f;
+    private static readonly float MinimumZoom = float.Pow(1.35f, -20f);
+    private static readonly float MaximumZoom = float.Pow(1.35f, 16f);
     private Vector2 MousePosOnPan;
 
     public void Update(Scene parent)
@@ -26,9 +26,9 @@ public class CameraWrapper
         int scroll = System.Math.Sign(Input.GetMouseWheelMove());
 
         if (scroll == 1)
-            Camera.Zoom *= 1.25f;
+            Camera.Zoom *= 1.35f;
         if (scroll == -1)
-            Camera.Zoom /= 1.25f;
+            Camera.Zoom /= 1.35f;
 
         Camera.Zoom = float.Clamp(Camera.Zoom, MinimumZoom, MaximumZoom);
 

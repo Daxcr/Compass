@@ -41,8 +41,9 @@ public class Room
     }
     public bool Selected = false;
     public Rectangle Bounds;
-    public Tileset? ForegroundTiles;
-    public Tileset? BackgroundTiles;
+    public TileGrid? ForegroundTiles;
+    public TileGrid? BackgroundTiles;
+    public char SelectedTileID = '1';
     public List<Object> Objects = new();
 
     public const float SwitchToLODZoom = 0.25f;
@@ -50,6 +51,9 @@ public class Room
     public const float DisableLabelRenderingZoom = 0.05f;
     public const int LODSize = 8; // 1 tile per pixel
     public RenderTexture2D? LOD;
+
+    public int WidthInTiles => ((int)Dimensions.X + TileGrid.TileSize - 1) / TileGrid.TileSize;
+    public int HeightInTiles => ((int)Dimensions.Y + TileGrid.TileSize - 1) / TileGrid.TileSize;
 
     public static readonly Dictionary<byte, Color> RoomTints = new()
     {
@@ -85,16 +89,16 @@ public class Room
         BackgroundTiles = new()
         {
             Parent = this,
-            _Layer = Tileset.Layer.Background
+            _Layer = TileGrid.Layer.Background
         };
         ForegroundTiles = new()
         {
             Parent = this,
-            _Layer = Tileset.Layer.Foreground
+            _Layer = TileGrid.Layer.Foreground
         };
 
-        BackgroundTiles.Tiles = Tileset.ParseTiles(BackgroundTiles.GetRawTileData());
-        ForegroundTiles.Tiles = Tileset.ParseTiles(ForegroundTiles.GetRawTileData());
+        BackgroundTiles.Tiles = TileGrid.ParseTiles(BackgroundTiles.GetRawTileData(), WidthInTiles, HeightInTiles);
+        ForegroundTiles.Tiles = TileGrid.ParseTiles(ForegroundTiles.GetRawTileData(), WidthInTiles, HeightInTiles);
 
         Objects.Add(BackgroundTiles);
 
@@ -185,32 +189,6 @@ public class Room
 
         foreach (Object obj in Objects)
             obj.Update();
-
-        if (!Selected)
-            return;
-
-        Vector2 mousePosition = Raylib.GetScreenToWorld2D(Raylib.GetMousePosition(), Parent.CameraWrapper.Camera);
-        Vector2 roundedPosition = new(float.Floor(mousePosition.X / 8f) * 8f, float.Floor(mousePosition.Y / 8f) * 8f);
-
-        Rectangle rect = new()
-        {
-            X = roundedPosition.X,
-            Y = roundedPosition.Y,
-            Width = 8,
-            Height = 8
-        };
-        // Raylib.DrawRectangleRec(rect, new Color(255, 255, 255, 60));
-
-        if (Input.IsMouseButtonDown(MouseButton.Middle))
-        {
-            Vector2 placePosition = (roundedPosition - Position) / Tileset.TileSize;
-
-            int tileX = (int)MathF.Floor(placePosition.X);
-            int tileY = (int)MathF.Floor(placePosition.Y);
-
-            ForegroundTiles?.SetTile(tileX, tileY, '1');
-            ForegroundTiles?.EnsureSurface();
-        }
     }
 
     private void UnloadIfOffscreenTooLong()
@@ -279,10 +257,11 @@ public class Room
 
         if (!Input.IsMouseButtonPressed(MouseButton.Left) ||
             !Input.IsHovering(Bounds, mouseWorldPosition) ||
-            Input.IsMouseButtonDown(MouseButton.Right))
+            Input.IsMouseButtonDown(MouseButton.Right) ||
+            Selected)
             return;
 
-        if (!Raylib.IsKeyDown(KeyboardKey.LeftShift))
+        if (!Input.IsKeyDown(KeyboardKey.LeftShift))
         {
             foreach (Room room in Parent.ActiveRooms)
                 room.Selected = false;
@@ -291,6 +270,8 @@ public class Room
         }
         if (!Parent.ActiveRooms.Contains(this))
             Parent.ActiveRooms.Add(this);
+
+        Input.ConsumeMouseButton(MouseButton.Left);
 
         Selected = true;
     }
@@ -351,6 +332,14 @@ public class Room
     public bool UseLOD() =>
         Parent.CameraWrapper.Camera.Zoom < SwitchToLODZoom && !Selected;
 
+    public void DrawSilhouette()
+    {
+        if (Filler)
+            Raylib.DrawRectangleRec(Bounds, GetSilhouetteColour());
+        else
+            Raylib.DrawRectangleLinesEx(Bounds, 1 / Parent.CameraWrapper.Camera.Zoom, GetSilhouetteColour());
+    }
+
     private Color GetBaseColour()
     {
         Color colour = Tint;
@@ -368,6 +357,10 @@ public class Room
     private Color GetOutlineColour()
     {
         if (Selected && !Parent.IsolateSelectedRooms)
+            return Filler ? Color.Yellow : Color.White;
+
+        Vector2 mousePosition = Raylib.GetScreenToWorld2D(Raylib.GetMousePosition(), Parent.CameraWrapper.Camera);
+        if (Parent.IsolateSelectedRooms && Raylib.CheckCollisionPointRec(mousePosition, Bounds))
             return Filler ? Color.Yellow : Color.White;
 
         if (Filler)
@@ -393,5 +386,13 @@ public class Room
         baseColour.B *= 2;
 
         return baseColour;
+    }
+
+    private Color GetSilhouetteColour()
+    {
+        Color colour = GetBaseColour();
+        colour.A = Filler ? (byte)9 : (byte)80;
+
+        return colour;
     }
 }

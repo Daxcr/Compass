@@ -17,12 +17,13 @@ public class Toast
     private float Opacity = 1f;
     private ToastType Type = ToastType.Normal;
 
-    public enum ToastType { Normal, Bad, VeryBad }
+    public enum ToastType { Normal, Bad, VeryBad, EndOfTheWorld }
     private static Color GetToastColour(ToastType type) =>
         type switch
         {
             ToastType.Bad => new(60, 60, 100),
             ToastType.VeryBad => new(100, 50, 50),
+            ToastType.EndOfTheWorld => new(255, 0, 0),
             _ => new(80, 80, 92)
         };
 
@@ -85,8 +86,8 @@ public class Toast
 
     private async Task FadeOut()
     {
-        const float fade = 1000f;
-        const int wait = 7000;
+        const int fade = 500;
+        const int wait = 5000;
 
         await Task.Delay(wait);
 
@@ -103,10 +104,10 @@ public class Toast
     public static void CreateToast(ToastType type, string message)
     {
         foreach (Toast toast in Toasts)
-            toast.TargetOffsetY -= Height + 6;
+            toast.TargetOffsetY -= Height + Interactive.Padding;
 
         float width = Raylib.MeasureTextEx(Program.Font, message, Program.FontSize, Program.FontSpacing).X;
-        width += 12;
+        width += Interactive.Padding * 2;
 
         Toast newToast = new Toast(message)
         {

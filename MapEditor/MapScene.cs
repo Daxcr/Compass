@@ -4,15 +4,16 @@ using Compass.Config;
 using Compass.MapEditor.UI;
 using Compass.UI;
 using Compass.Math;
+using Compass.MapEditor.Tools;
 
 namespace Compass.MapEditor;
 
 public class MapScene : Scene
 {
-    private const string Module = "MAP";
-    public ToolSelector ToolSelector = new();
+    public ToolSelector ToolSelector;
     public CompassMetadata? CompassMetadata;
     public EverestMeta? EverestMeta;
+    public TileSettings TileSettings;
     public CameraWrapper CameraWrapper = new();
     public Root? Map;
     public List<Room> Rooms = new();
@@ -21,6 +22,11 @@ public class MapScene : Scene
     public string MapPath;
     public bool FailedToLoad = false;
     public bool IsolateSelectedRooms = false;
+    public Tool? ActiveTool;
+    public List<Tool> Tools = new();
+    public event Action? ActiveToolChanged;
+    public bool AllowsSelection =>
+        ActiveTool?.HandlesSelection ?? true;
 
     private Task? LoadTask;
 
@@ -29,6 +35,13 @@ public class MapScene : Scene
         MapPath = path;
         SetTabLabel();
         LoadTask = Task.Run(() => Load(path));
+
+        TileSettings = new TileSettings(GetTilesetInfos);
+
+        Tools = ToolRegistry.CreateTools(this);
+        ToolSelector = new(this);
+
+        SetActiveTool(Tools[0]);
     }
 
     private async Task Load(string path)
@@ -75,6 +88,10 @@ public class MapScene : Scene
 
         // Raylib needs these on the main thread because "graphics"
         MapXmls = new(EditorConfig.Instance!.CelesteRoot!);
+
+        TileSettings.RefreshMaterials();
+        ToolSelector.Refresh();
+
         GetEmbeddedMetadata();
         CreateRooms();
     }
@@ -109,6 +126,8 @@ public class MapScene : Scene
         UpdateSelectRegion();
         UpdateRooms();
 
+        ActiveTool?.Update();
+
         UpdateUniforms();
     }
 
@@ -126,6 +145,7 @@ public class MapScene : Scene
         Raylib.BeginMode2D(CameraWrapper.Camera);
 
         DrawRooms();
+        ActiveTool?.RenderPreview();
         RenderSelectRegion();
         CompassMetadata?.DrawComments();
 
@@ -205,7 +225,7 @@ public class MapScene : Scene
 
     private void RenderSelectRegion()
     {
-        if (!SelectingRegion)
+        if (!SelectingRegion || !AllowsSelection)
             return;
 
         float zoom = CameraWrapper.Camera.Zoom;
@@ -265,18 +285,18 @@ public class MapScene : Scene
 
     private void DrawRooms()
     {
-        List<Room> rooms;
 
-        if (IsolateSelectedRooms)
-            rooms = Rooms.Where(room => ActiveRooms.Contains(room)).ToList();
-        else
-            rooms = Rooms;
-
-        foreach (Room room in rooms)
+        foreach (Room room in Rooms)
         {
-            // Selected rooms shouldn't be culled imo, otherwise their handles could disappear early when panned offscreen
+            // Selected rooms shouldn't be culled imo
             if (!room.Selected && !Raylib.CheckCollisionRecs(room.Bounds, GetVisibleArea()))
                 continue;
+
+            if (IsolateSelectedRooms && !ActiveRooms.Contains(room))
+            {
+                room.DrawSilhouette();
+                continue;
+            }
 
             room.Render();
         }
@@ -334,8 +354,36 @@ public class MapScene : Scene
     public override void Destroy()
     {
         foreach (Room room in Rooms)
-        {
             room.UnloadResources();
-        }
+    }
+
+    public Room? GetRoomUnderMouse()
+    {
+        Vector2 mouseWorld = Raylib.GetScreenToWorld2D(Raylib.GetMousePosition(), CameraWrapper.Camera);
+        return Rooms.FirstOrDefault(room => Raylib.CheckCollisionPointRec(mouseWorld, room.Bounds));
+    }
+
+    public IEnumerable<GetTilesetInfos> GetTilesetInfos(TileGrid.Layer layer)
+    {
+        if (MapXmls == null)
+            return [];
+
+        bool isBackground = layer == TileGrid.Layer.Background;
+        TilesetXml xml = isBackground ? MapXmls.BackgroundTiles : MapXmls.ForegroundTiles;
+
+        return xml.GetTilesetInfos(isBackground).OrderBy(info => info.Name, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public void SetActiveTool(Tool tool)
+    {
+        if (ReferenceEquals(ActiveTool, tool))
+            return;
+
+        ActiveTool?.OnDeactivated();
+        ActiveTool = tool;
+        ActiveTool.OnActivated();
+        ActiveToolChanged?.Invoke();
+
+        ToolSelector.Refresh();
     }
 }

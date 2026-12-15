@@ -27,7 +27,7 @@ public static class AssetLoader
         LoadVanillaAssets(EditorConfig.Instance!.CelesteRoot!);
         LoadLoennBase();
 
-        await Task.Delay(8000);
+        await Task.Delay(2000);
     }
 
     public static void LoadVanillaAssets(string celesteRoot)
@@ -38,7 +38,7 @@ public static class AssetLoader
         if (!File.Exists(metaFile))
         {
             Logger.Log(Module, Logger.LogType.ERR, $"File {metaFile} doesn't exist");
-            Toast.CreateToast(Toast.ToastType.VeryBad, "Can't find vanilla assets");
+            Toast.CreateToast(Toast.ToastType.EndOfTheWorld, "Can't find vanilla assets!!!");
             return;
         }
 
