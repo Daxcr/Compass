@@ -28,12 +28,13 @@ public class ToolSelector : Interactive
 
         Scale.X = 240;
         Scale.Y = Raylib.GetScreenHeight() - TabBar.BarHeight - TabBar.BarPadding;
-        Position.X = Raylib.GetScreenWidth() - Scale.X;
+        Position.X = Raylib.GetScreenWidth() - Scale.X - ActionBar.BarWidth;
         Position.Y = TabBar.BarHeight + TabBar.BarPadding;
 
         Vector2 mousePosition = Raylib.GetMousePosition();
 
-        if (mousePosition.X > Position.X && mousePosition.Y > Position.Y)
+        if (mousePosition.X > Position.X && mousePosition.Y > Position.Y &&
+            mousePosition.X < Position.X + Scale.X && mousePosition.Y < Position.Y + Scale.Y)
         {
             HoverIndex = (int)float.Floor((mousePosition.Y - Position.Y) / LineHeight);
             CalculateHoverAndSelection();
@@ -66,8 +67,6 @@ public class ToolSelector : Interactive
 
     public override void Render()
     {
-        base.Render();
-
         Rectangle rect = MakeRectangle();
         Rectangle line = new()
         {
@@ -81,6 +80,8 @@ public class ToolSelector : Interactive
         Raylib.DrawRectangleRec(line, OutlineColour);
 
         DrawOptions();
+
+        base.Render();
     }
 
     private void DrawOptions()
@@ -118,7 +119,7 @@ public class ToolSelector : Interactive
         {
             X = (int)position.X,
             Y = (int)position.Y + lineHeight - Padding,
-            Width = Raylib.GetScreenWidth() - (int)Padding - (int)position.X,
+            Width = Scale.X - (int)(Padding * 2),
             Height = 1
         };
 

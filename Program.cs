@@ -17,10 +17,12 @@ public static class Program
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
         .InformationalVersion ?? "0.0.0";
 
+    public const int SmallFontSize = 8;
     public const int FontSize = 16;
     public const int LargeFontSize = 64;
     public const float FontSpacing = 0.35f;
 
+    public static Font SmallFont;
     public static Font Font;
     public static Font LargeFont;
 
@@ -91,6 +93,7 @@ public static class Program
 
         WindowBehaviour.EnableRoundedCorners();
 
+        SmallFont = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Lexend-Regular.ttf"), SmallFontSize, null, 0);
         Font = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Lexend-Regular.ttf"), FontSize, null, 0);
         LargeFont = Raylib.LoadFontEx(Path.Combine(AppContext.BaseDirectory, "resources", "Lexend-Regular.ttf"), LargeFontSize, null, 0);
 

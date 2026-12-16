@@ -28,9 +28,6 @@ public class MapScene : Scene
     public bool AllowsSelection =>
         ActiveTool?.HandlesSelection ?? true;
 
-    public bool IsDirty = true;
-    public RenderTexture2D? Surface;
-
     private Task? LoadTask;
 
     public MapScene(Tab tab, string path) : base(tab)
@@ -45,12 +42,7 @@ public class MapScene : Scene
         ToolSelector = new(this);
 
         SetActiveTool(Tools[0]);
-
-        History.Changed += OnHistoryChanged;
     }
-
-    private void OnHistoryChanged() =>
-        IsDirty = true;
 
     private async Task Load(string path)
     {
@@ -102,8 +94,6 @@ public class MapScene : Scene
 
         GetEmbeddedMetadata();
         CreateRooms();
-
-        IsDirty = true;
     }
     public override void SetTabLabel() =>
         Tab?.TabLabel = Path.GetFileName(MapPath) ?? "Map";
@@ -139,15 +129,6 @@ public class MapScene : Scene
         ActiveTool?.Update();
 
         UpdateUniforms();
-        EnsureSurfaceCreated();
-    }
-
-    private void EnsureSurfaceCreated()
-    {
-        if (Surface != null)
-            return;
-
-        Surface = RenderTextureFactory.LoadColourOnly(Raylib.GetScreenWidth(), Raylib.GetScreenHeight());
     }
 
     public override void Render()
@@ -161,16 +142,9 @@ public class MapScene : Scene
             return;
         }
 
-        if (IsDirty)
-            Redraw();
-
-        Texture2D surfaceTexture = Surface!.Value.Texture;
-        Rectangle flippedSource = new(0, 0, surfaceTexture.Width, -surfaceTexture.Height);
-        Raylib.BeginBlendMode(BlendMode.AlphaPremultiply);
-        Raylib.DrawTextureRec(surfaceTexture, flippedSource, Vector2.Zero, Color.White);
-        Raylib.EndBlendMode();
-
         Raylib.BeginMode2D(CameraWrapper.Camera);
+
+        DrawRooms();
 
         ActiveTool?.RenderPreview();
         RenderSelectRegion();
@@ -192,34 +166,6 @@ public class MapScene : Scene
         Raylib.DrawTextEx(Program.LargeFont, "Failed to load", middle, Program.LargeFontSize, Program.FontSpacing, new Color(150, 150, 150));
     }
 
-    private const int BlendSrcAlpha = 0x0302;
-    private const int BlendOneMinusSrcAlpha = 0x0303;
-    private const int BlendOne = 1;
-    private const int BlendFuncAdd = 0x8006;
-
-    private void Redraw()
-    {
-        Rlgl.SetBlendFactorsSeparate(
-            BlendSrcAlpha, BlendOneMinusSrcAlpha,
-            BlendOne, BlendOneMinusSrcAlpha,
-            BlendFuncAdd, BlendFuncAdd);
-
-        Raylib.BeginBlendMode(BlendMode.CustomSeparate);
-
-        Raylib.BeginTextureMode(Surface!.Value);
-        Raylib.ClearBackground(Color.Blank);
-
-        Raylib.BeginMode2D(CameraWrapper.Camera);
-        DrawRooms();
-        Raylib.EndMode2D();
-
-        Raylib.EndTextureMode();
-
-        Raylib.EndBlendMode();
-
-        IsDirty = false;
-    }
-
     private void UpdateKeybinds()
     {
         if (Raylib.IsKeyDown(KeyboardKey.LeftAlt) || Raylib.IsKeyDown(KeyboardKey.RightAlt))
@@ -235,7 +181,6 @@ public class MapScene : Scene
         if (Input.IsKeyPressed(KeyboardKey.Tab))
         {
             IsolateSelectedRooms = !IsolateSelectedRooms;
-            IsDirty = true;
 
             if (!IsolateSelectedRooms)
                 return;
@@ -410,8 +355,6 @@ public class MapScene : Scene
     {
         foreach (Room room in Rooms)
             room.UnloadResources();
-
-        Raylib.UnloadRenderTexture((RenderTexture2D)Surface!);
     }
 
     public Room? GetRoomUnderMouse()

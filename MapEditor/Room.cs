@@ -261,8 +261,6 @@ public class Room
             Selected)
             return;
 
-        Parent.IsDirty = true;
-
         if (!Input.IsKeyDown(KeyboardKey.LeftShift))
         {
             foreach (Room room in Parent.ActiveRooms)
@@ -336,7 +334,6 @@ public class Room
 
     public void DrawSilhouette()
     {
-        Console.WriteLine("hi");
         if (Filler)
             Raylib.DrawRectangleRec(Bounds, GetSilhouetteColour());
         else
@@ -359,7 +356,19 @@ public class Room
 
     private Color GetOutlineColour()
     {
-        if (Selected && !Parent.IsolateSelectedRooms)
+        Camera2D camera = Parent.CameraWrapper.Camera;
+        Vector2 screenPosition = Raylib.GetWorldToScreen2D(Position, camera);
+
+        Rectangle rect = new()
+        {
+            X = screenPosition.X,
+            Y = screenPosition.Y,
+            Width = Dimensions.X * camera.Zoom,
+            Height = Dimensions.Y * camera.Zoom,
+        };
+
+        bool hovering = Input.IsHovering(rect);
+        if (Selected && (!Parent.IsolateSelectedRooms || hovering))
             return Filler ? Color.Yellow : Color.White;
 
         if (Filler)

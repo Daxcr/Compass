@@ -13,15 +13,26 @@ public class Trigger : Object
     {
         TextSize ??= Raylib.MeasureTextEx(Program.LargeFont, Self!.__name, 5, 0.12f);
 
-        Rectangle rect = new()
+        Rectangle rect = MakeRectangle();
+        Raylib.DrawRectangleRec(rect, DefaultColour);
+        Raylib.DrawRectangleLinesEx(rect, 1, DefaultColour);
+
+        DrawText(rect);
+    }
+
+    private Rectangle MakeRectangle() =>
+        new()
         {
             X = Position.X + Parent.Position.X,
             Y = Position.Y + Parent.Position.Y,
             Width = Dimensions.X,
             Height = Dimensions.Y
         };
-        Raylib.DrawRectangleRec(rect, DefaultColour);
-        Raylib.DrawRectangleLinesEx(rect, 1, DefaultColour);
+
+    private void DrawText(Rectangle rect)
+    {
+        if (TextSize is null || Self is null)
+            return;
 
         Vector2 textSize = (Vector2)TextSize;
 
@@ -31,13 +42,12 @@ public class Trigger : Object
         );
         Vector2 shadow = center + new Vector2(0, 0.4f);
 
-        // Don't render the text if it's offscreen. It squeezes out a few more frames, especially in trigger-heavy rooms
-        if (!Raylib.CheckCollisionRecs(rect, Parent.Parent.GetVisibleArea()))
+        if (ShouldCull(center))
             return;
 
         float zoom = Parent.Parent.CameraWrapper.Camera.Zoom;
 
-        if (zoom < 1.25)
+        if (zoom < 0.5)
         {
             Vector2 start = new(center.X, center.Y + 3);
             Vector2 end = new(center.X + textSize.X, center.Y + 3);
@@ -46,8 +56,31 @@ public class Trigger : Object
             return;
         }
 
-        Raylib.DrawTextEx(Program.LargeFont, Self!.__name, shadow, 5, 0.12f, new Color(0, 0, 0, 80));
-        Raylib.DrawTextEx(Program.LargeFont, Self!.__name, center, 5, 0.12f, Color.White);
+        Font font = zoom switch
+        {
+            > 2.5f => Program.LargeFont,
+            > 1f => Program.Font,
+            _ => Program.SmallFont,
+        };
+
+        if (zoom > 1)
+            Raylib.DrawTextEx(font, Self.__name, shadow, 5, 0.12f, new Color(0, 0, 0, 80));
+
+        Raylib.DrawTextEx(font, Self.__name, center, 5, 0.12f, Color.White);
+    }
+
+    private bool ShouldCull(Vector2 textCenter)
+    {
+        Rectangle textArea = new()
+        {
+            X = textCenter.X,
+            Y = textCenter.Y,
+            Width = textCenter.X,
+            Height = textCenter.Y,
+        };
+
+        // Don't render the text if it's offscreen. It squeezes out a few more frames, especially in trigger-heavy rooms
+        return !Raylib.CheckCollisionRecs(textArea, Parent.Parent.GetVisibleArea());
     }
 
     public override void Create() { }
